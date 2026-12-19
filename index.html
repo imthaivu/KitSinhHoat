@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KitSinhHoat</title>
+  <script>document.documentElement.dataset.theme=localStorage.getItem('kitsinhhoat_theme')||'light';</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏕️%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/shared.css">
   <style>
@@ -27,14 +28,15 @@
       gap: 22px;
       padding: 26px 24px;
       border-radius: 22px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.18s ease, border-color 0.18s ease;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease, border-color 0.18s ease;
     }
     .kit-card:hover {
       transform: translateY(-3px);
-      background: rgba(255, 255, 255, 0.075);
-      border-color: rgba(255, 255, 255, 0.22);
+      border-color: var(--primary);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
     }
     .kit-icon {
       font-size: 2.2rem;
@@ -53,6 +55,9 @@
     <header class="topbar">
       <div class="brand">
         <span>KitSinhHoat</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="themeToggleBtn" class="btn btn-sm btn-ghost" title="Đổi giao diện">🌙</button>
       </div>
     </header>
 
@@ -81,7 +86,26 @@
         <div class="kit-icon">🎱</div>
         <h2>Xổ Số</h2>
       </a>
+
+      <a href="kits/truth-or-dare/" class="kit-card">
+        <div class="kit-icon">🃏</div>
+        <h2>Thật Hay Thách</h2>
+      </a>
     </main>
   </div>
+
+  <script>
+    const btn = document.getElementById('themeToggleBtn');
+    const syncIcon = () => {
+      btn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙';
+    };
+    syncIcon();
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('kitsinhhoat_theme', next);
+      syncIcon();
+    });
+  </script>
 </body>
 </html>

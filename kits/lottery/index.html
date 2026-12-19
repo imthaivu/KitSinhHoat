@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
-  <title>Bắc Hà Lott</title>
+  <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);document.documentElement.dataset.theme=localStorage.getItem('kitsinhhoat_theme')||'light';</script>
+  <title>Xổ Số</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 
@@ -13,9 +13,9 @@
   <header>
     <div style="display:flex;align-items:center;gap:10px;justify-self:start;">
       <a href="../../index.html"
-        style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.35);color:#fff;text-decoration:none;font-weight:700;font-size:0.82rem;"
-        title="Quay lại KitSinhHoat">← Kit</a>
-      <h1>Bắc Hà Lott</h1>
+        class="kit-back-btn"
+        title="Quay lại" onclick="var sb=document.getElementById('stopBtn');if(sb&&!sb.disabled)return confirm('Đang quay số! Bạn có chắc muốn thoát?');var h=localStorage.getItem('bacHalott_drawHistory');if(h&&h!=='[]')return confirm('Đã có kết quả quay số. Bạn có chắc muốn thoát?');">←</a>
+      <h1>Xổ Số</h1>
     </div>
     <div id="resultDisplay" class="result-display hidden">
       <div class="result-numbers" id="resultNumbers"></div>

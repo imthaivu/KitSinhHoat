@@ -116,3 +116,16 @@ function stopBomb() {
 
 startBtn.addEventListener("click", startBomb);
 stopBtn.addEventListener("click", stopBomb);
+
+document.querySelector('a[href="../../index.html"]')?.addEventListener("click", (e) => {
+  if (running && !confirm("Bom đang chạy! Bạn có chắc muốn thoát?")) {
+    e.preventDefault();
+  }
+});
+
+window.addEventListener("beforeunload", (e) => {
+  if (running) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thật Hay Thách - KitSinhHoat</title>
+  <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);document.documentElement.dataset.theme=localStorage.getItem('kitsinhhoat_theme')||'light';</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🃏%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../css/shared.css">
+  <style>
+    .tod-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 26px;
+      max-width: 440px;
+      margin: 10px auto 0;
+    }
+
+    /* Physical stacked deck */
+    .deck-wrap {
+      position: relative;
+      width: 100%;
+      perspective: 1200px;
+      padding-bottom: 10px;
+    }
+    .deck-back-1,
+    .deck-back-2 {
+      position: absolute;
+      inset: 0 0 10px 0;
+      background: #ffffff;
+      border-radius: 26px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      pointer-events: none;
+    }
+    .deck-back-2 {
+      transform: translateY(10px) rotate(-2.5deg) scale(0.96);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.12);
+      opacity: 0.85;
+    }
+    .deck-back-1 {
+      transform: translateY(5px) rotate(1.8deg) scale(0.98);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.15);
+      opacity: 0.94;
+    }
+
+    /* Active physical card */
+    .tod-card {
+      position: relative;
+      z-index: 2;
+      background: #ffffff;
+      padding: 14px 14px 10px;
+      border-radius: 26px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.06),
+        0 18px 38px rgba(0, 0, 0, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      display: flex;
+      flex-direction: column;
+      transform-origin: center bottom;
+      animation: dealCard 0.34s cubic-bezier(0.2, 1.15, 0.3, 1);
+    }
+    @keyframes dealCard {
+      0% { opacity: 0; transform: translateY(-28px) rotate(-4deg) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+    }
+
+    .tod-inner {
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 330px;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+
+    .tod-half {
+      flex: 1;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      color: #ffffff;
+    }
+    .tod-half.truth {
+      background: linear-gradient(160deg, #6bd0c0, #4fb5a6);
+    }
+    .tod-half.dare {
+      background: linear-gradient(160deg, #a8007e, #840062);
+    }
+
+    .tod-label {
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.14);
+    }
+    .tod-text {
+      font-size: clamp(1.08rem, 2.8vw, 1.28rem);
+      font-weight: 700;
+      line-height: 1.38;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .tod-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 6px 2px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #8e8e93;
+      letter-spacing: 0.5px;
+    }
+
+    /* Tactile 3D buttons */
+    .tod-controls {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .btn-tactile {
+      border: 0;
+      color: #ffffff;
+      font-weight: 800;
+      padding: 14px 12px;
+      border-radius: 14px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-tactile:active {
+      transform: translateY(3px);
+    }
+    .btn-truth {
+      background: linear-gradient(180deg, #62c7b7, #48ab9c);
+      box-shadow: 0 5px 0 #338276, 0 10px 18px rgba(0, 0, 0, 0.14);
+    }
+    .btn-truth:active { box-shadow: 0 2px 0 #338276; }
+
+    .btn-both {
+      background: linear-gradient(180deg, #ff7a3d, #ff5722);
+      box-shadow: 0 5px 0 #c43c00, 0 10px 18px rgba(255, 87, 34, 0.28);
+    }
+    .btn-both:active { box-shadow: 0 2px 0 #c43c00; }
+
+    .btn-dare {
+      background: linear-gradient(180deg, #b00084, #870065);
+      box-shadow: 0 5px 0 #590043, 0 10px 18px rgba(0, 0, 0, 0.18);
+    }
+    .btn-dare:active { box-shadow: 0 2px 0 #590043; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <a href="../../index.html" class="btn btn-sm btn-ghost" id="backBtn">←</a>
+        <span>Thật Hay Thách</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="deckCount" class="pill">0 thẻ</span>
+        <button id="addCardBtn" class="btn btn-sm">+ Thêm</button>
+      </div>
+    </header>
+
+    <main class="tod-stage">
+      <div class="deck-wrap">
+        <div class="deck-back-2"></div>
+        <div class="deck-back-1"></div>
+
+        <div id="todCard" class="tod-card">
+          <div class="tod-inner">
+            <div class="tod-half truth">
+              <div class="tod-label">THẬT:</div>
+              <div id="truthText" class="tod-text">Bấm nút bên dưới để rút thẻ</div>
+            </div>
+            <div class="tod-half dare">
+              <div class="tod-label">THÁCH:</div>
+              <div id="dareText" class="tod-text">Hoặc chọn riêng Thật / Thách</div>
+            </div>
+          </div>
+          <div class="tod-card-footer">
+            <span>KITSINHHOAT</span>
+            <span id="cardIndex">#00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tod-controls">
+        <button id="drawTruthBtn" class="btn-tactile btn-truth">Thật</button>
+        <button id="drawBothBtn" class="btn-tactile btn-both">Rút Thẻ</button>
+        <button id="drawDareBtn" class="btn-tactile btn-dare">Thách</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add custom question modal -->
+  <div id="addModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="margin:0;">Thêm Thẻ</h2>
+        <button id="closeAddBtn" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <div class="field">
+        <label for="newType">Loại</label>
+        <select id="newType" class="select">
+          <option value="truth">Thật</option>
+          <option value="dare">Thách</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="newContent">Nội dung</label>
+        <textarea id="newContent" class="textarea" rows="3" placeholder="Nhập câu hỏi hoặc thử thách..."></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button id="saveCardBtn" class="btn btn-success">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="tod.js"></script>
+</body>
+</html>

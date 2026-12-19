@@ -2,8 +2,28 @@ import { initFirebase, ensureAnonAuth, hasRtdbConfigured, rtdbApi } from "../../
 import { audioFX } from "../../js/audio-fx.js";
 import { renderQRCode } from "../../js/qr-helper.js";
 
-const COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#06b6d4", "#f97316"];
-let selectedColor = COLORS[0];
+function hslToHex(h, s, l) {
+  s /= 100;
+  l /= 100;
+  const k = (n) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const toHex = (x) => Math.round(255 * x).toString(16).padStart(2, "0");
+  return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+}
+
+function pickUniqueColor(usedColors) {
+  for (let i = 0; i < 10000; i++) {
+    const hue = (i * 137.508) % 360;
+    const sat = 76 + (i % 3) * 6;
+    const light = 50 + (i % 2) * 6;
+    const hex = hslToHex(hue, sat, light);
+    if (!usedColors.has(hex)) return hex;
+  }
+  return "#3b82f6";
+}
+
+let selectedColor = "#3b82f6";
 
 const { rtdb } = initFirebase();
 const rtdbOk = hasRtdbConfigured() && rtdb;
@@ -25,20 +45,7 @@ muteBtn.addEventListener("click", () => {
   muteBtn.textContent = audioFX.muted ? "🔇" : "🔊";
 });
 
-// Color picker
-const colorPicker = document.getElementById("colorPicker");
-COLORS.forEach((c, idx) => {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "color-opt" + (idx === 0 ? " selected" : "");
-  btn.style.background = c;
-  btn.addEventListener("click", () => {
-    selectedColor = c;
-    document.querySelectorAll(".color-opt").forEach((el) => el.classList.remove("selected"));
-    btn.classList.add("selected");
-  });
-  colorPicker.appendChild(btn);
-});
+// Auto color assignment happens on join via pickUniqueColor()
 
 // Pre-fill room code from QR URL (?room=1234)
 const urlParams = new URLSearchParams(window.location.search);
@@ -299,6 +306,9 @@ document.getElementById("joinRoomBtn").addEventListener("click", async () => {
     return;
   }
 
+  const usedColors = new Set(Object.values(snap.val().teams || {}).map((t) => t.color).filter(Boolean));
+  selectedColor = pickUniqueColor(usedColors);
+
   playerRoomCode = code;
   playerName = name;
   playerId = "t_" + Math.random().toString(36).slice(2, 10);
@@ -403,7 +413,22 @@ function leavePlayerRoom() {
   lobbyView.classList.remove("hidden");
 }
 
-document.getElementById("leaveRoomBtn").addEventListener("click", leavePlayerRoom);
+document.getElementById("leaveRoomBtn").addEventListener("click", () => {
+  if (confirm("Rời phòng Bấm Chuông?")) leavePlayerRoom();
+});
+
+document.querySelector('a[href="../../index.html"]')?.addEventListener("click", (e) => {
+  if ((hostRoomCode || playerRoomCode) && !confirm("Đang trong phòng Bấm Chuông. Bạn có chắc muốn thoát?")) {
+    e.preventDefault();
+  }
+});
+
+window.addEventListener("beforeunload", (e) => {
+  if (hostRoomCode || playerRoomCode) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
 
 function escapeHtml(str) {
   return String(str)

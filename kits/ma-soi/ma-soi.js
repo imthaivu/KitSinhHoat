@@ -357,7 +357,22 @@ function leavePlayer() {
   lobbyView.classList.remove("hidden");
 }
 
-document.getElementById("leaveGameBtn").addEventListener("click", leavePlayer);
+document.getElementById("leaveGameBtn").addEventListener("click", () => {
+  if (confirm("Rời phòng Ma Sói?")) leavePlayer();
+});
+
+document.querySelector('a[href="../../index.html"]')?.addEventListener("click", (e) => {
+  if ((hostCode || pCode) && !confirm("Đang trong phòng Ma Sói. Bạn có chắc muốn thoát?")) {
+    e.preventDefault();
+  }
+});
+
+window.addEventListener("beforeunload", (e) => {
+  if (hostCode || pCode) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {

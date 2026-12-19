@@ -9,7 +9,7 @@
   const BALL_R = 0.165;
   const SIDE_TUBE_X = -1.28;
   const SIDE_TUBE_R = 0.185;
-  const SIDE_TUBE_TOP = HALF_H + 1.18;
+  const SIDE_TUBE_TOP = HALF_H + 2.41;
   const SIDE_TUBE_BOTTOM = -HALF_H + 0.40;
   const TOP_TUBE_R = 0.22;
   const TOP_COLLAR_Y = HALF_H + CHAMBER_R + 0.50; // ~2.145
@@ -361,9 +361,9 @@
     const scene = new THREE.Scene();
     scene.environment = envMap;
 
-    const camera = new THREE.PerspectiveCamera(31, 140 / 245, 0.1, 50);
-    camera.position.set(0.18, 0.42, 9.2);
-    camera.lookAt(-0.08, 0.34, 0);
+    const camera = new THREE.PerspectiveCamera(36, 140 / 245, 0.1, 50);
+    camera.position.set(0.18, 0.95, 11.6);
+    camera.lookAt(-0.08, 0.85, 0);
 
     // Studio lighting
     const hemi = new THREE.HemisphereLight(0xffffff, 0x6b2830, 0.85);

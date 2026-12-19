@@ -2,9 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
+<script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);document.documentElement.dataset.theme=localStorage.getItem('kitsinhhoat_theme')||'light';</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scoreboard - Bảng điểm rung chuông vàng</title>
+<title>Bảng Điểm</title>
 <meta name="description" content="Bảng điểm trực tiếp cho trò chơi Rung chuông vàng: nhiều đội, xếp hạng có hiệu ứng, hoàn tác và hiển thị theo từng vòng.">
 <link rel="canonical" href="https://imthaivu.github.io/golden-bell-scoreboard/">
 <meta property="og:type" content="website">
@@ -24,26 +24,44 @@
 <meta name="theme-color" content="#12307a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏆%3C/text%3E%3C/svg%3E">
 <style>
-  :root { --navy:#12307a; --navy2:#0b1f55; }
+  :root {
+    --bg:#f5f5f7; --bg-elev:#ffffff; --bg-card:#f0f1f5; --topbar-bg:rgba(255,255,255,.86);
+    --border:rgba(0,0,0,.09); --text:#1d1d1f; --primary:#ff6b2c; --navy:#1d1d1f; --navy2:#111318;
+  }
+  :root[data-theme="dark"] {
+    --bg:#111318; --bg-elev:#1a1d26; --bg-card:#232734; --topbar-bg:rgba(26,29,38,.86);
+    --border:rgba(255,255,255,.11); --text:#f3f6ff; --primary:#ff7a2f;
+  }
   * { box-sizing:border-box; }
   html, body { height:100%; margin:0; }
   body {
-    font-family:"Segoe UI",Arial,sans-serif; color:#fff; overflow:hidden;
-    background: repeating-conic-gradient(from 0deg at 50% 40%, #4cc0f0 0 6deg, #36a9de 6deg 12deg);
-    padding:10px;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+    color:var(--text); overflow:hidden; background:var(--bg); padding:14px 18px;
   }
-  .wrap { height:100%; display:flex; flex-direction:column; gap:8px; background:rgba(120,205,245,.5); border:4px solid #fff3; border-radius:20px; padding:8px; }
-  .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:none; }
+  .wrap { height:100%; display:flex; flex-direction:column; gap:14px; max-width:1280px; margin:0 auto; }
+  .top {
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:none;
+    padding:10px 16px; background:var(--topbar-bg); backdrop-filter:blur(12px);
+    border:1px solid var(--border); border-radius:18px; box-shadow:0 2px 10px rgba(0,0,0,.04);
+  }
   .top h1 {
-    margin:0; padding:2px clamp(14px,2vw,30px); background:var(--navy); border:3px solid #fff; border-radius:40px;
-    font-size:clamp(1.1rem,1.6vw,1.6rem); letter-spacing:1px; text-shadow:0 3px 0 #0006; white-space:nowrap;
+    margin:0; font-size:1.15rem; font-weight:700; letter-spacing:-.01em; white-space:nowrap;
   }
   .toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto; }
-  .toolbar input { padding:5px 12px; border-radius:30px; border:3px solid #fff; font-size:clamp(.8rem,.95vw,.95rem); width:clamp(120px,14vw,190px); outline:none; }
+  .toolbar input {
+    padding:7px 12px; border-radius:10px; border:1px solid var(--border);
+    background:var(--bg-card); color:var(--text); font-size:.9rem; width:clamp(120px,14vw,180px); outline:none;
+  }
   button { font-family:inherit; cursor:pointer; }
-  .pill { background:var(--navy); color:#fff; border:3px solid #fff; border-radius:30px; padding:5px clamp(8px,1vw,14px); font-weight:700; font-size:clamp(.78rem,.95vw,.9rem); white-space:nowrap; }
-  .pill:hover { filter:brightness(1.25); }
-  .pill.green { background:#1d9a4b; } .pill.danger { background:#b3261e; }
+  .pill {
+    background:var(--bg-card); color:var(--text); border:1px solid var(--border);
+    border-radius:10px; padding:7px 12px; font-weight:600; font-size:.85rem; white-space:nowrap;
+    transition:transform .12s, filter .15s;
+  }
+  .pill:hover { filter:brightness(.95); transform:translateY(-1px); }
+  :root[data-theme="dark"] .pill:hover { filter:brightness(1.15); }
+  .pill.green { background:#16a34a; color:#fff; border-color:transparent; }
+  .pill.danger { background:#dc2626; color:#fff; border-color:transparent; }
 
   .main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(250px,24vw,380px); gap:10px; }
   @media (max-width:760px){ .main{ grid-template-columns:minmax(0,1fr); grid-template-rows:1fr 220px; } }
@@ -51,9 +69,10 @@
   /* ====== Teams: luôn vừa khít khung, không cuộn ====== */
   .teams { display:grid; gap:8px; min-height:0; min-width:0; }
   .team {
-    container-type:size; position:relative; min-height:0; min-width:0;
-    background:var(--c-dark); border:3px solid #fff; border-radius:14px; padding:1.5cqh 1.8cqw;
+    container-type:size; position:relative; min-height:0; min-width:0; color:#fff;
+    background:var(--c-dark); border:2px solid var(--border); border-radius:18px; padding:1.5cqh 1.8cqw;
     display:flex; flex-direction:column; gap:1.2cqh; transition:box-shadow .3s, transform .3s;
+    box-shadow:0 6px 20px rgba(0,0,0,.12);
   }
   .team.pulse { animation:cardpulse .6s; }
   @keyframes cardpulse { 0%{box-shadow:0 0 0 0 #fff} 40%{box-shadow:0 0 28px 8px var(--c); transform:scale(1.03)} 100%{box-shadow:0 0 0 0 #fff0; transform:scale(1)} }
@@ -70,6 +89,7 @@
   }
   .team .del:hover { opacity:1; background:#b3261e; }
   .digits { flex:1; min-height:0; display:flex; gap:1.5cqw; }
+  .digit-sign { flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:min(40cqh, calc(110cqw / var(--n,3))); font-weight:900; padding:0 .5cqw; color:#ff9a9a; text-shadow:0 2px 0 #0006; user-select:none; }
   .digit { flex:1; min-width:0; display:flex; flex-direction:column; background:#0003; border:2px solid #0004; border-radius:8px; overflow:hidden; }
   .digit button { flex:none; height:18cqh; border:0; background:var(--c); color:#fff; font-size:min(11cqh, calc(24cqw / var(--n,3))); font-weight:900; padding:0; white-space:nowrap; }
   .digit button:hover { filter:brightness(1.25); }
@@ -85,21 +105,21 @@
   @keyframes flip { 0%{transform:scaleY(.1);opacity:.3} 60%{transform:scaleY(1.12)} 100%{transform:scaleY(1);opacity:1} }
 
   /* ====== Rank ====== */
-  .side { min-height:0; display:flex; flex-direction:column; background:linear-gradient(180deg,var(--navy),var(--navy2)); border:3px solid #fff; border-radius:16px; padding:8px 10px; overflow:hidden; }
-  .side h2 { flex:none; margin:0 0 6px; text-align:center; font-size:clamp(1rem,1.4vw,1.35rem); letter-spacing:1px; text-transform:uppercase; }
+  .side { min-height:0; display:flex; flex-direction:column; background:var(--bg-elev); border:1px solid var(--border); border-radius:18px; padding:12px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,.06); }
+  .side h2 { flex:none; margin:0 0 8px; text-align:center; font-size:clamp(1rem,1.3vw,1.25rem); letter-spacing:.5px; text-transform:uppercase; }
   .side h2 .tr { display:inline-block; animation:trophy 2.4s ease-in-out infinite; }
   @keyframes trophy { 0%,100%{transform:rotate(-8deg) scale(1)} 50%{transform:rotate(8deg) scale(1.2)} }
   #rank { flex:1; min-height:0; position:relative; overflow-y:auto; overflow-x:hidden; }
   .rank {
     position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:8px; padding:0 10px;
-    border-radius:12px; background:#ffffff14; overflow:hidden; border:2px solid transparent;
+    border-radius:12px; background:var(--bg-card); overflow:hidden; border:1px solid var(--border);
     transition:transform .75s cubic-bezier(.2,1.2,.3,1), height .4s, background .4s, border-color .4s;
     font-size:clamp(11px, calc(var(--h) * .42px), 26px); will-change:transform;
   }
-  .rank .bar { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,var(--c),#fff0); opacity:.55; transition:width .8s cubic-bezier(.2,.9,.3,1); z-index:0; }
+  .rank .bar { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,var(--c),#fff0); opacity:.28; transition:width .8s cubic-bezier(.2,.9,.3,1); z-index:0; }
   .rank > *:not(.bar) { position:relative; z-index:1; }
-  .rank .pos { width:1.7em; height:1.7em; border-radius:50%; background:#fff3; display:flex; align-items:center; justify-content:center; font-weight:800; flex:none; }
-  .rank .nm { flex:1; min-width:0; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 1px 0 #0006; }
+  .rank .pos { width:1.7em; height:1.7em; border-radius:50%; background:rgba(128,128,128,.2); display:flex; align-items:center; justify-content:center; font-weight:800; flex:none; }
+  .rank .nm { flex:1; min-width:0; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .rank .sc { font-size:1.25em; font-weight:800; font-variant-numeric:tabular-nums; min-width:2.2em; text-align:right; }
   .rank .mv { position:absolute; right:.4em; top:.1em; font-size:.6em; font-weight:800; opacity:0; z-index:2; }
   .rank .mv.show { animation:mv 1.6s forwards; }
@@ -124,11 +144,11 @@
   .digits { position:relative; }
   .modal { position:fixed; inset:0; z-index:100; background:#000a; display:flex; align-items:center; justify-content:center; animation:fadein .15s; }
   @keyframes fadein { from{opacity:0} to{opacity:1} }
-  .modal .box { background:var(--navy); border:4px solid #fff; border-radius:20px; padding:22px 26px; width:min(360px,90vw); text-align:center; box-shadow:0 0 40px var(--c); animation:popin .25s cubic-bezier(.2,1.4,.4,1); }
+  .modal .box { background:var(--bg-elev); color:var(--text); border:1px solid var(--border); border-radius:20px; padding:22px 26px; width:min(360px,90vw); text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.28); animation:popin .25s cubic-bezier(.2,1.4,.4,1); }
   @keyframes popin { from{transform:scale(.7)} to{transform:scale(1)} }
-  .modal h3 { margin:0 0 14px; padding:6px 16px; background:var(--c); border:3px solid #fff; border-radius:40px; font-size:1.5rem; text-shadow:0 2px 0 #0005; }
-  .modal .cur { margin:-4px 0 10px; opacity:.9; } .modal .cur b { font-size:1.3rem; color:#ffd54a; }
-  .modal input { width:100%; font-size:2.4rem; font-weight:800; text-align:center; padding:6px; border:4px solid #ffd54a; border-radius:12px; outline:none; font-family:inherit; }
+  .modal h3 { margin:0 0 14px; padding:6px 16px; background:var(--c); color:#fff; border-radius:14px; font-size:1.35rem; }
+  .modal .cur { margin:-4px 0 10px; opacity:.9; } .modal .cur b { font-size:1.3rem; color:var(--primary); }
+  .modal input { width:100%; font-size:2.4rem; font-weight:800; text-align:center; padding:6px; background:var(--bg-card); color:var(--text); border:2px solid var(--primary); border-radius:12px; outline:none; font-family:inherit; }
   .modal .box { position:relative; }
   .modal .xclose { position:absolute; top:-14px; right:-14px; width:38px; height:38px; border-radius:50%; border:3px solid #fff; background:#b3261e; color:#fff; font-size:1.1rem; font-weight:800; line-height:1; padding:0; }
   .modal .xclose:hover { filter:brightness(1.25); transform:rotate(90deg); transition:.2s; }
@@ -137,7 +157,7 @@
   .modal .picker { width:min(560px,92vw); }
   .chipwrap { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-height:50vh; overflow:auto; padding:4px; }
   .chip { background:var(--c); color:#fff; border:3px solid #fff; border-radius:30px; padding:8px 18px; font-size:1.05rem; font-weight:800; text-shadow:0 2px 0 #0005; transition:.15s; }
-  .chip.off { background:#ffffff1a; color:#fff9; border-color:#fff5; text-decoration:line-through; text-shadow:none; }
+  .chip.off { background:var(--bg-card); color:var(--text); opacity:.5; border-color:var(--border); text-decoration:line-through; text-shadow:none; }
   .chip:hover { transform:scale(1.06); }
   .modal .btns { display:flex; gap:10px; margin-top:16px; }
   .modal .btns .pill { flex:1; font-size:1.05rem; }
@@ -150,8 +170,8 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <a href="../../index.html" class="pill" style="text-decoration:none;display:inline-flex;align-items:center;" title="Quay lại">←</a>
-    <h1>SCOREBOARD</h1>
+    <a href="../../index.html" class="pill" style="text-decoration:none;display:inline-flex;align-items:center;" title="Quay lại" onclick="if(teams.some(t=>t.score!==0)) return confirm('Bảng điểm đang có dữ liệu. Bạn có chắc muốn thoát?');">←</a>
+    <h1>BẢNG ĐIỂM</h1>
     <div class="toolbar">
       <input id="newName" placeholder="Tên đội mới..." maxlength="20">
       <button class="pill green" id="addBtn">+ Thêm đội</button>
@@ -190,8 +210,13 @@ let nextId = Math.max(...teams.map(t=>t.id)) + 1;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(teams)); } catch(e){} };
 const $ = s => document.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const clamp = n => Math.max(0, Math.min(99999, n));
-const colorOf = t => PALETTE[t.ci % PALETTE.length];
+const clamp = n => Math.max(-99999, Math.min(99999, n));
+const colorOf = t => {
+  if (t.ci < PALETTE.length) return PALETTE[t.ci];
+  const hue = Math.round((t.ci * 137.508) % 360);
+  const sat = 72 + (t.ci % 3) * 6;
+  return [`hsl(${hue}, ${sat}%, 46%)`, `hsl(${hue}, ${sat}%, 30%)`];
+};
 const vis = () => teams.filter(t => !t.hidden);   // chỉ các đội đang được chọn hiển thị
 
 /* ---------- Lưới đội: tự chọn số cột/hàng để thẻ to nhất mà vẫn hiển thị đủ ---------- */
@@ -215,11 +240,12 @@ function layoutGrid() {
 }
 
 // số chữ số: tối thiểu 3, tự tăng lên 4, 5... khi điểm đầy
-const digitCount = score => Math.max(3, String(score).length);
+const digitCount = score => Math.max(3, String(Math.abs(score)).length);
 
 function digitsHTML(t) {
-  const n = digitCount(t.score), s = String(t.score).padStart(n, '0');
-  let html = '';
+  const neg = t.score < 0;
+  const n = digitCount(t.score), s = String(Math.abs(t.score)).padStart(n, '0');
+  let html = neg ? '<div class="digit-sign">−</div>' : '';
   for (let i = 0; i < n; i++) {
     const step = i === n - 1 ? 5 : Math.pow(10, n - 1 - i);
     html += `
@@ -238,7 +264,7 @@ function render() {
     return `<div class="team" id="team-${t.id}" style="--c:${c};--c-dark:${d};--n:${digitCount(t.score)}">
       <button class="del" data-act="del" data-id="${t.id}" title="Xoá đội">×</button>
       <button class="name" data-act="edit" data-id="${t.id}" title="Bấm để nhập điểm">${esc(t.name)}</button>
-      <div class="digits" data-n="${digitCount(t.score)}" title="Bấm vào số để tăng">${digitsHTML(t)}</div>
+      <div class="digits" data-n="${digitCount(t.score)}" data-neg="${t.score < 0 ? 1 : 0}" title="Bấm vào số để tăng">${digitsHTML(t)}</div>
     </div>`;
   }).join('') || `<div class="empty">${teams.length ? 'Chưa chọn đội nào để hiển thị. Bấm "Chọn đội".' : 'Chưa có đội nào. Hãy thêm đội mới!'}</div>`;
   $('#pickBtn').textContent = `👁 Chọn đội (${vis().length}/${teams.length})`;
@@ -305,7 +331,7 @@ function renderRank(delta = {}) {
     if (pos <= 3 && t.score > 0) el.classList.add('r' + pos);
     el.querySelector('.pos').textContent = pos;
     el.querySelector('.nm').textContent = t.name;
-    el.querySelector('.bar').style.width = (t.score / max * 100) + '%';
+    el.querySelector('.bar').style.width = (Math.max(0, t.score) / max * 100) + '%';
     countTo(o, t.score);
 
     // hiệu ứng lên/xuống hạng
@@ -342,10 +368,11 @@ function renderRank(delta = {}) {
 
 /* ---------- Cập nhật điểm ---------- */
 function updateTeam(t, d) {
-  const n = digitCount(t.score), s = String(t.score).padStart(n, '0');
+  const neg = t.score < 0 ? '1' : '0';
+  const n = digitCount(t.score), s = String(Math.abs(t.score)).padStart(n, '0');
   const dg = document.querySelector(`#team-${t.id} .digits`);
-  if (dg && Number(dg.dataset.n) !== n) {        // đầy -> thêm/bớt cột chữ số
-    dg.dataset.n = n; dg.innerHTML = digitsHTML(t);
+  if (dg && (Number(dg.dataset.n) !== n || dg.dataset.neg !== neg)) {
+    dg.dataset.n = n; dg.dataset.neg = neg; dg.innerHTML = digitsHTML(t);
     dg.parentElement.style.setProperty('--n', n);
     dg.querySelectorAll('.num').forEach(el => el.classList.add('flip'));
   }

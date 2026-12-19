@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
+  <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);document.documentElement.dataset.theme=localStorage.getItem('kitsinhhoat_theme')||'light';</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bom Hẹn Giờ - KitSinhHoat</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💣%3C/text%3E%3C/svg%3E">
@@ -14,16 +14,22 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      min-height: 58vh;
+      min-height: 54vh;
       padding: 28px 20px;
       border-radius: 24px;
-      background: radial-gradient(circle at center, #1e293b, #0f172a);
-      border: 2px solid var(--border);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
       transition: background 0.15s ease;
     }
     .bomb-stage.exploded {
-      background: radial-gradient(circle at center, #ef4444, #7f1d1d);
+      background: radial-gradient(circle at center, #ef4444, #991b1b);
+      color: #ffffff;
       animation: shake 0.45s ease-in-out;
+    }
+    .bomb-stage.exploded .fuse-timer,
+    .bomb-stage.exploded .text-muted {
+      color: #ffffff;
     }
     .bomb-emoji {
       font-size: clamp(5rem, 16vw, 9rem);
@@ -44,8 +50,8 @@
     .prompt-box {
       padding: 12px 18px;
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       font-size: 1.15rem;
       font-weight: 700;
       margin-bottom: 14px;
