@@ -46,14 +46,6 @@
       font-weight: 700;
       letter-spacing: -0.01em;
     }
-    .fb-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #f59e0b;
-      display: inline-block;
-    }
-    .fb-dot.ok { background: #22c55e; }
   </style>
 </head>
 <body>
@@ -62,23 +54,12 @@
       <div class="brand">
         <span>KitSinhHoat</span>
       </div>
-      <div class="topbar-actions">
-        <button id="openFbSettingsBtn" class="btn btn-sm btn-ghost">
-          <span id="fbDot" class="fb-dot"></span>
-          <span>Firebase</span>
-        </button>
-      </div>
     </header>
 
     <main class="kit-grid">
       <a href="kits/buzzer/" class="kit-card">
         <div class="kit-icon">🔔</div>
         <h2>Bấm Chuông</h2>
-      </a>
-
-      <a href="kits/doan-tu/" class="kit-card">
-        <div class="kit-icon">🎭</div>
-        <h2>Đoán Từ</h2>
       </a>
 
       <a href="kits/ma-soi/" class="kit-card">
@@ -102,95 +83,5 @@
       </a>
     </main>
   </div>
-
-  <!-- Firebase Config Modal -->
-  <div id="fbModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h2 style="margin:0;">Firebase</h2>
-        <button id="closeFbModalBtn" class="btn btn-sm btn-ghost">✕</button>
-      </div>
-      <div class="field">
-        <textarea id="fbConfigInput" class="textarea" rows="8" placeholder="firebaseConfig"></textarea>
-      </div>
-      <div id="fbModalMsg" class="text-muted" style="font-size:0.88rem;margin-bottom:12px;"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;">
-        <button id="clearFbConfigBtn" class="btn btn-danger btn-sm">Xóa</button>
-        <button id="saveFbConfigBtn" class="btn btn-success">Lưu</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module">
-    import {
-      getSavedFirebaseConfig,
-      saveFirebaseConfig,
-      clearFirebaseConfig,
-      hasRtdbConfigured
-    } from "./js/firebase-config.js";
-
-    const fbDot = document.getElementById("fbDot");
-    const fbModal = document.getElementById("fbModal");
-    const fbInput = document.getElementById("fbConfigInput");
-    const fbMsg = document.getElementById("fbModalMsg");
-
-    function refreshStatus() {
-      fbDot.classList.toggle("ok", hasRtdbConfigured());
-    }
-
-    function parseLooseConfig(rawText) {
-      let text = rawText.trim();
-      text = text.replace(/^(const|let|var)\s+\w+\s*=\s*/, "").replace(/;\s*$/, "");
-      try {
-        return JSON.parse(text);
-      } catch (_) {
-        const jsonified = text
-          .replace(/\/\/.*$/gm, "")
-          .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
-          .replace(/'/g, '"')
-          .replace(/,\s*}/g, "}");
-        return JSON.parse(jsonified);
-      }
-    }
-
-    document.getElementById("openFbSettingsBtn").addEventListener("click", () => {
-      const saved = getSavedFirebaseConfig();
-      fbInput.value = saved ? JSON.stringify(saved, null, 2) : "";
-      fbMsg.textContent = "";
-      fbModal.classList.add("open");
-    });
-
-    document.getElementById("closeFbModalBtn").addEventListener("click", () => fbModal.classList.remove("open"));
-    fbModal.addEventListener("click", (e) => { if (e.target === fbModal) fbModal.classList.remove("open"); });
-
-    document.getElementById("saveFbConfigBtn").addEventListener("click", () => {
-      try {
-        const parsed = parseLooseConfig(fbInput.value);
-        if (!parsed.apiKey || !parsed.projectId) {
-          fbMsg.style.color = "#fca5a5";
-          fbMsg.textContent = "Thiếu apiKey hoặc projectId.";
-          return;
-        }
-        saveFirebaseConfig(parsed);
-        fbMsg.style.color = "#86efac";
-        fbMsg.textContent = "Đã lưu.";
-        refreshStatus();
-        setTimeout(() => fbModal.classList.remove("open"), 400);
-      } catch (_) {
-        fbMsg.style.color = "#fca5a5";
-        fbMsg.textContent = "Sai định dạng.";
-      }
-    });
-
-    document.getElementById("clearFbConfigBtn").addEventListener("click", () => {
-      clearFirebaseConfig();
-      fbInput.value = "";
-      fbMsg.style.color = "#fde68a";
-      fbMsg.textContent = "Đã xóa.";
-      refreshStatus();
-    });
-
-    refreshStatus();
-  </script>
 </body>
 </html>

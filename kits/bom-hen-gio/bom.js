@@ -70,12 +70,7 @@ function tickLoop(now) {
     return;
   }
 
-  const hideTimer = document.getElementById("hideTimerChk").checked;
-  if (hideTimer) {
-    fuseTimer.textContent = "⏳ ???";
-  } else {
-    fuseTimer.textContent = (remainMs / 1000).toFixed(1) + "s";
-  }
+  fuseTimer.textContent = "⏳ ???";
 
   // Progress 0 -> 1: speed up ticking from 900ms down to 160ms
   const progress = 1 - remainMs / totalDurationMs;
