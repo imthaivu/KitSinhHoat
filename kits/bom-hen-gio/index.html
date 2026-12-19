@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bom Hẹn Giờ - KitSinhHoat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💣%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../css/shared.css">
+  <style>
+    .bomb-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 58vh;
+      padding: 28px 20px;
+      border-radius: 24px;
+      background: radial-gradient(circle at center, #1e293b, #0f172a);
+      border: 2px solid var(--border);
+      transition: background 0.15s ease;
+    }
+    .bomb-stage.exploded {
+      background: radial-gradient(circle at center, #ef4444, #7f1d1d);
+      animation: shake 0.45s ease-in-out;
+    }
+    .bomb-emoji {
+      font-size: clamp(5rem, 16vw, 9rem);
+      line-height: 1;
+      user-select: none;
+      transition: transform 0.12s ease;
+    }
+    .bomb-emoji.pulse {
+      transform: scale(1.14);
+    }
+    .fuse-timer {
+      font-size: clamp(2.2rem, 7vw, 4rem);
+      font-weight: 900;
+      color: var(--accent);
+      margin: 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .prompt-box {
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-12px, 8px); }
+      40% { transform: translate(12px, -8px); }
+      60% { transform: translate(-8px, -6px); }
+      80% { transform: translate(8px, 6px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <a href="../../index.html" class="btn btn-sm">← KitSinhHoat</a>
+        <span>💣 Bom Hẹn Giờ</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="muteBtn" class="btn btn-sm">🔊 Âm thanh: Bật</button>
+      </div>
+    </header>
+
+    <div class="grid-2 mb-2">
+      <div class="panel">
+        <h3 style="margin-top:0;">⚙️ Hẹn giờ</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field">
+            <label for="minSec">Tối thiểu (s)</label>
+            <input id="minSec" class="input" type="number" min="5" max="180" value="15">
+          </div>
+          <div class="field">
+            <label for="maxSec">Tối đa (s)</label>
+            <input id="maxSec" class="input" type="number" min="5" max="300" value="40">
+          </div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+          <input id="hideTimerChk" type="checkbox" checked>
+          <span>🙈 Ẩn số giây</span>
+        </label>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0;">💡 Chủ đề</h3>
+        <div id="promptText" class="prompt-box">Kể tên 1 loại trái cây</div>
+        <button id="nextPromptBtn" class="btn btn-sm">🎲 Đổi chủ đề</button>
+      </div>
+    </div>
+
+    <div id="bombStage" class="bomb-stage">
+      <div id="bombEmoji" class="bomb-emoji">💣</div>
+      <div id="fuseTimer" class="fuse-timer">Sẵn sàng</div>
+      <p id="bombSub" class="text-muted" style="margin:4px 0 12px;"></p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px;">
+        <button id="startBombBtn" class="btn btn-danger btn-lg">🔥 Bắt Đầu</button>
+        <button id="stopBombBtn" class="btn btn-lg hidden">⏹️ Dừng</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="bom.js"></script>
+</body>
+</html>

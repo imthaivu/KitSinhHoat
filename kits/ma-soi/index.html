@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ma Sói (Server Nhẹ RTDB) - KitSinhHoat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐺%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../css/shared.css">
+  <style>
+    .role-card {
+      padding: 24px 18px;
+      border-radius: 20px;
+      text-align: center;
+      background: linear-gradient(135deg, #1e1b4b, #0f172a);
+      border: 2px solid rgba(168, 85, 247, 0.45);
+      cursor: pointer;
+      user-select: none;
+    }
+    .player-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+    }
+    .player-chip.dead {
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .qr-box {
+      background: #fff;
+      padding: 10px;
+      border-radius: 14px;
+      display: inline-flex;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <a href="../../index.html" class="btn btn-sm">← KitSinhHoat</a>
+        <span>🐺 Ma Sói (RTDB)</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="phaseBadge" class="pill pill-blue">Phòng chờ</span>
+      </div>
+    </header>
+
+    <div id="rtdbWarning" class="panel hidden" style="border-color:#f59e0b;background:rgba(245,158,11,0.12);margin-bottom:18px;">
+      <strong>⚠️ Chưa cấu hình Firebase Realtime Database!</strong>
+      <p class="text-muted" style="margin:6px 0 10px;">Ma Sói dùng Firebase RTDB để phát bài bí mật và đồng bộ ban đêm/ban ngày.</p>
+      <a href="../../index.html" class="btn btn-warning btn-sm">Quay lại Trang Chủ để cài đặt Firebase</a>
+    </div>
+
+    <!-- LOBBY -->
+    <section id="lobbyView" class="grid-2">
+      <div class="panel">
+        <h2 style="margin-top:0;">🎙️ Quản Trò</h2>
+        <button id="createGameBtn" class="btn btn-primary btn-lg" style="width:100%;">✨ Tạo Phòng</button>
+      </div>
+
+      <div class="panel">
+        <h2 style="margin-top:0;">🧑 Người Chơi</h2>
+        <div class="field">
+          <label for="joinCodeInput">Mã phòng (4 số)</label>
+          <input id="joinCodeInput" class="input" type="text" inputmode="numeric" maxlength="4" placeholder="VD: 5678" style="font-size:1.3rem;font-weight:800;letter-spacing:4px;text-align:center;">
+        </div>
+        <div class="field">
+          <label for="playerNameInput">Tên</label>
+          <input id="playerNameInput" class="input" type="text" maxlength="20" placeholder="VD: Minh Anh">
+        </div>
+        <button id="joinGameBtn" class="btn btn-success btn-lg" style="width:100%;">Vào Phòng</button>
+        <div id="joinError" style="color:#fca5a5;font-size:0.9rem;margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- HOST VIEW -->
+    <section id="hostView" class="hidden">
+      <div class="grid-2">
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+              <div class="text-muted" style="font-size:0.85rem;">MÃ PHÒNG</div>
+              <div id="hostRoomCode" style="font-size:2.4rem;font-weight:900;color:var(--accent);letter-spacing:6px;">0000</div>
+            </div>
+            <div id="hostQr" class="qr-box"></div>
+          </div>
+
+          <h3 class="mt-2 mb-1">⚙️ Số lượng vai</h3>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+            <div class="field" style="margin:0;"><label>🐺 Ma Sói</label><input id="cntWolf" class="input" type="number" min="1" max="6" value="2"></div>
+            <div class="field" style="margin:0;"><label>🔮 Tiên Tri</label><input id="cntSeer" class="input" type="number" min="0" max="2" value="1"></div>
+            <div class="field" style="margin:0;"><label>🛡️ Bảo Vệ</label><input id="cntGuard" class="input" type="number" min="0" max="2" value="1"></div>
+            <div class="field" style="margin:0;"><label>🧪 Phù Thủy</label><input id="cntWitch" class="input" type="number" min="0" max="1" value="1"></div>
+            <div class="field" style="margin:0;"><label>🏹 Thợ Săn</label><input id="cntHunter" class="input" type="number" min="0" max="1" value="0"></div>
+            <div class="field" style="margin:0;"><label>🧑‍🌾 Dân Làng</label><input class="input" value="Tự động phần còn lại" disabled></div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <button id="dealRolesBtn" class="btn btn-primary">🃏 Chia Bài</button>
+            <button id="nightPhaseBtn" class="btn">🌙 Ban Đêm</button>
+            <button id="resolveNightBtn" class="btn btn-warning">☀️ Qua Ngày</button>
+            <button id="votePhaseBtn" class="btn btn-danger">🗳️ Bỏ Phiếu</button>
+            <button id="closeHostRoomBtn" class="btn btn-ghost btn-sm">🗑️ Xóa phòng</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">👁️ Bảng Quản Trò (<span id="hostPlayerCount">0</span> người)</h3>
+          <div id="hostNightSummary" class="pill pill-amber mb-2" style="display:flex;white-space:normal;padding:8px 12px;">
+            Chờ chia bài...
+          </div>
+          <div id="hostPlayerList" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYER VIEW -->
+    <section id="playerView" class="hidden">
+      <div class="panel mb-2" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong id="pNameLabel">---</strong> • Phòng <strong id="pRoomLabel">----</strong>
+          <span id="pAliveBadge" class="pill pill-green" style="margin-left:6px;">Còn sống</span>
+        </div>
+        <button id="leaveGameBtn" class="btn btn-sm btn-ghost">Rời phòng</button>
+      </div>
+
+      <!-- Secret Role Card -->
+      <div id="roleCard" class="role-card mb-2">
+        <div id="roleHiddenHint" class="text-muted">🔒 Chạm vào thẻ này để XEM / ẨN vai trò bí mật của bạn</div>
+        <div id="roleRevealed" class="hidden">
+          <div id="roleEmoji" style="font-size:3.5rem;">🃏</div>
+          <h2 id="roleTitle" style="margin:6px 0;">Chờ quản trò chia bài...</h2>
+          <p id="roleDesc" class="text-muted" style="margin:0;"></p>
+        </div>
+      </div>
+
+      <!-- Announcement -->
+      <div id="playerAnnouncement" class="panel mb-2" style="text-align:center;font-weight:700;">
+        ⏳ Chờ quản trò bắt đầu ván chơi...
+      </div>
+
+      <!-- Night / Vote Action Area -->
+      <div id="playerActionPanel" class="panel hidden">
+        <h3 id="actionTitle" style="margin-top:0;">Hành động của bạn</h3>
+        <div id="actionTargets" class="target-grid"></div>
+        <div id="actionFeedback" class="mt-2" style="font-weight:700;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="ma-soi.js"></script>
+</body>
+</html>

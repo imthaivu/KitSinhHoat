@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Đoán Từ / Heads Up! - KitSinhHoat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎭%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../css/shared.css">
+  <style>
+    .packs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .pack-card {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .pack-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+    .pack-card.selected {
+      border-color: var(--accent);
+      background: rgba(255, 190, 59, 0.12);
+    }
+    .game-stage {
+      min-height: 72vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 20px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #1d2b53, #111830);
+      border: 3px solid rgba(255,255,255,0.2);
+      transition: background 0.18s ease;
+    }
+    .game-stage.flash-correct {
+      background: linear-gradient(135deg, #15803d, #166534);
+    }
+    .game-stage.flash-pass {
+      background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+    }
+    .word-display {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(2.4rem, 9vw, 5.4rem);
+      font-weight: 900;
+      line-height: 1.15;
+      padding: 16px;
+      text-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      user-select: none;
+    }
+    .play-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .play-actions button {
+      padding: 20px;
+      font-size: 1.25rem;
+      border-radius: 16px;
+    }
+    .summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <a href="../../index.html" class="btn btn-sm">← KitSinhHoat</a>
+        <span>🎭 Đoán Từ / Heads Up!</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="fsStatusPill" class="pill pill-amber">⏳ Đang tải bộ từ...</span>
+        <button id="newPackBtn" class="btn btn-primary btn-sm">+ Tạo Bộ Từ</button>
+      </div>
+    </header>
+
+    <!-- SETUP VIEW -->
+    <section id="setupView">
+      <div class="panel mb-2" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+          <div>
+            <label class="text-muted" style="font-size:0.85rem;display:block;">Thời gian</label>
+            <select id="durationSelect" class="select" style="width:auto;">
+              <option value="45">45s</option>
+              <option value="60" selected>60s</option>
+              <option value="90">90s</option>
+              <option value="120">120s</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-muted" style="font-size:0.85rem;display:block;">Cảm biến</label>
+            <button id="tiltToggleBtn" class="btn btn-sm">📱 Nghiêng máy: Tắt</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button id="seedFirestoreBtn" class="btn btn-sm hidden">☁️ Đẩy mẫu lên Firestore</button>
+          <button id="startGameBtn" class="btn btn-success btn-lg">▶️ Bắt Đầu</button>
+        </div>
+      </div>
+
+      <h3 style="margin:0 0 12px;">Chọn bộ từ (<span id="selectedCount">0</span>):</h3>
+      <div id="packsGrid" class="packs-grid"></div>
+    </section>
+
+    <!-- GAME VIEW -->
+    <section id="gameView" class="hidden">
+      <div id="gameStage" class="game-stage">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <span class="pill pill-blue" id="gamePackBadge">Bộ từ</span>
+          <span style="font-size:1.8rem;font-weight:900;color:var(--accent);" id="timerText">60s</span>
+          <span class="pill pill-green" id="scoreBadge">Điểm: 0</span>
+        </div>
+
+        <div id="wordDisplay" class="word-display">CHUẨN BỊ...</div>
+
+        <div class="play-actions">
+          <button id="passBtn" class="btn btn-danger">⏭️ BỎ QUA (←)</button>
+          <button id="correctBtn" class="btn btn-success">✅ ĐÚNG! (Space / →)</button>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:10px;">
+        <button id="stopEarlyBtn" class="btn btn-sm btn-ghost">⏹️ Dừng</button>
+      </div>
+    </section>
+
+    <!-- SUMMARY VIEW -->
+    <section id="summaryView" class="hidden panel">
+      <div style="text-align:center;">
+        <div style="font-size:3rem;">🏆</div>
+        <h2 style="margin:6px 0;">Hết giờ! Tổng điểm: <span id="finalScore" style="color:var(--accent);">0</span></h2>
+        <p class="text-muted" id="finalStats"></p>
+      </div>
+      <div id="summaryList" class="summary-list mt-2 mb-2"></div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button id="playAgainBtn" class="btn btn-success btn-lg">🔄 Chơi Lượt Mới</button>
+        <button id="backToPacksBtn" class="btn btn-lg">📚 Chọn Bộ Từ Khác</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Create/Edit Pack Modal -->
+  <div id="packModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="packModalTitle" style="margin:0;">➕ Tạo Bộ Từ Khóa</h2>
+        <button id="closePackModalBtn" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <div class="field">
+        <label for="packNameInput">Tên bộ từ (VD: Nhân vật Anime, Ca dao tục ngữ...)</label>
+        <input id="packNameInput" class="input" type="text" maxlength="40" placeholder="Nhập tên bộ từ...">
+      </div>
+      <div class="field">
+        <label for="packIconInput">Biểu tượng (1 emoji)</label>
+        <input id="packIconInput" class="input" type="text" maxlength="4" value="🎯">
+      </div>
+      <div class="field">
+        <label for="packWordsInput">Danh sách từ khóa (mỗi từ 1 dòng hoặc cách nhau bằng dấu phẩy)</label>
+        <textarea id="packWordsInput" class="textarea" rows="8" placeholder="Phở bò&#10;Bánh mì&#10;Bún chả&#10;Cà phê sữa đá"></textarea>
+      </div>
+      <div id="packModalMsg" class="text-muted" style="font-size:0.88rem;margin-bottom:10px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button id="savePackBtn" class="btn btn-success">💾 Lưu Bộ Từ</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="doan-tu.js"></script>
+</body>
+</html>
