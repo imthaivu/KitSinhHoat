@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scoreboard - Bảng điểm rung chuông vàng</title>
+<meta name="description" content="Bảng điểm trực tiếp cho trò chơi Rung chuông vàng: nhiều đội, xếp hạng có hiệu ứng, hoàn tác và hiển thị theo từng vòng.">
+<link rel="canonical" href="https://imthaivu.github.io/golden-bell-scoreboard/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scoreboard">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Scoreboard - Bảng điểm rung chuông vàng">
+<meta property="og:description" content="Bảng điểm trực tiếp: nhiều đội, bảng xếp hạng có hiệu ứng, hoàn tác và chọn đội hiển thị theo từng vòng.">
+<meta property="og:url" content="https://imthaivu.github.io/golden-bell-scoreboard/">
+<meta property="og:image" content="https://imthaivu.github.io/golden-bell-scoreboard/preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Scoreboard - Bảng điểm rung chuông vàng">
+<meta name="twitter:description" content="Bảng điểm trực tiếp: nhiều đội, bảng xếp hạng có hiệu ứng, hoàn tác và chọn đội hiển thị theo từng vòng.">
+<meta name="twitter:image" content="https://imthaivu.github.io/golden-bell-scoreboard/preview.png">
+<meta name="theme-color" content="#12307a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏆%3C/text%3E%3C/svg%3E">
+<style>
+  :root { --navy:#12307a; --navy2:#0b1f55; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body {
+    font-family:"Segoe UI",Arial,sans-serif; color:#fff; overflow:hidden;
+    background: repeating-conic-gradient(from 0deg at 50% 40%, #4cc0f0 0 6deg, #36a9de 6deg 12deg);
+    padding:10px;
+  }
+  .wrap { height:100%; display:flex; flex-direction:column; gap:8px; background:rgba(120,205,245,.5); border:4px solid #fff3; border-radius:20px; padding:8px; }
+  .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:none; }
+  .top h1 {
+    margin:0; padding:2px clamp(14px,2vw,30px); background:var(--navy); border:3px solid #fff; border-radius:40px;
+    font-size:clamp(1.1rem,1.6vw,1.6rem); letter-spacing:1px; text-shadow:0 3px 0 #0006; white-space:nowrap;
+  }
+  .toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto; }
+  .toolbar input { padding:5px 12px; border-radius:30px; border:3px solid #fff; font-size:clamp(.8rem,.95vw,.95rem); width:clamp(120px,14vw,190px); outline:none; }
+  button { font-family:inherit; cursor:pointer; }
+  .pill { background:var(--navy); color:#fff; border:3px solid #fff; border-radius:30px; padding:5px clamp(8px,1vw,14px); font-weight:700; font-size:clamp(.78rem,.95vw,.9rem); white-space:nowrap; }
+  .pill:hover { filter:brightness(1.25); }
+  .pill.green { background:#1d9a4b; } .pill.danger { background:#b3261e; }
+
+  .main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(250px,24vw,380px); gap:10px; }
+  @media (max-width:760px){ .main{ grid-template-columns:minmax(0,1fr); grid-template-rows:1fr 220px; } }
+
+  /* ====== Teams: luôn vừa khít khung, không cuộn ====== */
+  .teams { display:grid; gap:8px; min-height:0; min-width:0; }
+  .team {
+    container-type:size; position:relative; min-height:0; min-width:0;
+    background:var(--c-dark); border:3px solid #fff; border-radius:14px; padding:1.5cqh 1.8cqw;
+    display:flex; flex-direction:column; gap:1.2cqh; transition:box-shadow .3s, transform .3s;
+  }
+  .team.pulse { animation:cardpulse .6s; }
+  @keyframes cardpulse { 0%{box-shadow:0 0 0 0 #fff} 40%{box-shadow:0 0 28px 8px var(--c); transform:scale(1.03)} 100%{box-shadow:0 0 0 0 #fff0; transform:scale(1)} }
+  .team .name {
+    flex:none; height:23cqh; width:100%; background:var(--c); border:3px solid #fff; border-radius:40px; padding:0 6cqw;
+    font-size:clamp(13px, min(15cqh,13cqw), 44px); font-weight:800; text-align:center; color:#fff; outline:none; text-shadow:0 2px 0 #0005; font-family:inherit;
+    cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .team .name:hover { filter:brightness(1.2); }
+  .team .name:active { filter:brightness(.9); }
+  .team .del {
+    position:absolute; top:1cqh; right:1cqw; width:clamp(16px,min(8cqh,8cqw),28px); height:clamp(16px,min(8cqh,8cqw),28px);
+    border-radius:50%; border:2px solid #fff; background:#0008; color:#fff; font-weight:700; line-height:1; padding:0; font-size:clamp(11px,min(5cqh,5cqw),18px); opacity:.7;
+  }
+  .team .del:hover { opacity:1; background:#b3261e; }
+  .digits { flex:1; min-height:0; display:flex; gap:1.5cqw; }
+  .digit { flex:1; min-width:0; display:flex; flex-direction:column; background:#0003; border:2px solid #0004; border-radius:8px; overflow:hidden; }
+  .digit button { flex:none; height:18cqh; border:0; background:var(--c); color:#fff; font-size:min(11cqh, calc(24cqw / var(--n,3))); font-weight:900; padding:0; white-space:nowrap; }
+  .digit button:hover { filter:brightness(1.25); }
+  .digit button:active { filter:brightness(.85); }
+  .digit .num {
+    flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
+    font-size:min(40cqh, calc(130cqw / var(--n,3))); font-weight:800; line-height:1; font-variant-numeric:tabular-nums;
+    background-image:linear-gradient(transparent calc(50% - 1px), #0006 50%, transparent calc(50% + 1px));
+  }
+  .digit .num { cursor:pointer; user-select:none; }
+  .digit .num:active { filter:brightness(1.4); }
+  .digit .num.flip { animation:flip .28s; }
+  @keyframes flip { 0%{transform:scaleY(.1);opacity:.3} 60%{transform:scaleY(1.12)} 100%{transform:scaleY(1);opacity:1} }
+
+  /* ====== Rank ====== */
+  .side { min-height:0; display:flex; flex-direction:column; background:linear-gradient(180deg,var(--navy),var(--navy2)); border:3px solid #fff; border-radius:16px; padding:8px 10px; overflow:hidden; }
+  .side h2 { flex:none; margin:0 0 6px; text-align:center; font-size:clamp(1rem,1.4vw,1.35rem); letter-spacing:1px; text-transform:uppercase; }
+  .side h2 .tr { display:inline-block; animation:trophy 2.4s ease-in-out infinite; }
+  @keyframes trophy { 0%,100%{transform:rotate(-8deg) scale(1)} 50%{transform:rotate(8deg) scale(1.2)} }
+  #rank { flex:1; min-height:0; position:relative; overflow-y:auto; overflow-x:hidden; }
+  .rank {
+    position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:8px; padding:0 10px;
+    border-radius:12px; background:#ffffff14; overflow:hidden; border:2px solid transparent;
+    transition:transform .75s cubic-bezier(.2,1.2,.3,1), height .4s, background .4s, border-color .4s;
+    font-size:clamp(11px, calc(var(--h) * .42px), 26px); will-change:transform;
+  }
+  .rank .bar { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,var(--c),#fff0); opacity:.55; transition:width .8s cubic-bezier(.2,.9,.3,1); z-index:0; }
+  .rank > *:not(.bar) { position:relative; z-index:1; }
+  .rank .pos { width:1.7em; height:1.7em; border-radius:50%; background:#fff3; display:flex; align-items:center; justify-content:center; font-weight:800; flex:none; }
+  .rank .nm { flex:1; min-width:0; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 1px 0 #0006; }
+  .rank .sc { font-size:1.25em; font-weight:800; font-variant-numeric:tabular-nums; min-width:2.2em; text-align:right; }
+  .rank .mv { position:absolute; right:.4em; top:.1em; font-size:.6em; font-weight:800; opacity:0; z-index:2; }
+  .rank .mv.show { animation:mv 1.6s forwards; }
+  .rank .mv.up { color:#5dff8a; } .rank .mv.down { color:#ff7a7a; }
+  @keyframes mv { 0%{opacity:0; transform:translateY(8px)} 15%{opacity:1; transform:translateY(0)} 80%{opacity:1} 100%{opacity:0; transform:translateY(-6px)} }
+  .rank .crown { position:absolute; left:.1em; top:-.55em; font-size:1.25em; display:none; z-index:2; animation:crown 1.6s ease-in-out infinite; }
+  @keyframes crown { 0%,100%{transform:translateY(0) rotate(-12deg)} 50%{transform:translateY(-3px) rotate(-12deg) scale(1.15)} }
+  .rank.r1 { background:linear-gradient(90deg,#f5b40088,#ffffff14); border-color:#ffd54a; animation:glow 1.8s ease-in-out infinite; }
+  .rank.r1 .crown { display:block; } .rank.r1 .pos { background:#f5b400; color:#000; }
+  .rank.r2 { border-color:#d9d9d9; } .rank.r2 .pos { background:#c0c0c0; color:#000; }
+  .rank.r3 { border-color:#d98c4a; } .rank.r3 .pos { background:#cd7f32; color:#000; }
+  @keyframes glow { 0%,100%{box-shadow:0 0 6px 0 #ffd54a88} 50%{box-shadow:0 0 22px 4px #ffd54acc} }
+  .rank.hit { animation:hit .8s; }
+  @keyframes hit { 0%{background:#5dff8acc} 100%{background:#ffffff14} }
+  .rank.r1.hit { animation:hit1 .8s, glow 1.8s ease-in-out infinite; }
+  @keyframes hit1 { 0%{filter:brightness(2)} 100%{filter:brightness(1)} }
+  .rank.leaderchange { animation:shake .6s; }
+  @keyframes shake { 0%,100%{translate:0} 20%{translate:-6px} 40%{translate:6px} 60%{translate:-4px} 80%{translate:4px} }
+  .pop { position:absolute; right:3.2em; top:50%; font-weight:900; font-size:1.2em; pointer-events:none; z-index:3; animation:pop 1.1s ease-out forwards; text-shadow:0 2px 0 #000a; }
+  .pop.plus { color:#5dff8a; } .pop.minus { color:#ff7a7a; }
+  @keyframes pop { 0%{opacity:0; transform:translateY(10px) scale(.6)} 20%{opacity:1; transform:translateY(-4px) scale(1.3)} 100%{opacity:0; transform:translateY(-26px) scale(1)} }
+  .digits { position:relative; }
+  .modal { position:fixed; inset:0; z-index:100; background:#000a; display:flex; align-items:center; justify-content:center; animation:fadein .15s; }
+  @keyframes fadein { from{opacity:0} to{opacity:1} }
+  .modal .box { background:var(--navy); border:4px solid #fff; border-radius:20px; padding:22px 26px; width:min(360px,90vw); text-align:center; box-shadow:0 0 40px var(--c); animation:popin .25s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes popin { from{transform:scale(.7)} to{transform:scale(1)} }
+  .modal h3 { margin:0 0 14px; padding:6px 16px; background:var(--c); border:3px solid #fff; border-radius:40px; font-size:1.5rem; text-shadow:0 2px 0 #0005; }
+  .modal .cur { margin:-4px 0 10px; opacity:.9; } .modal .cur b { font-size:1.3rem; color:#ffd54a; }
+  .modal input { width:100%; font-size:2.4rem; font-weight:800; text-align:center; padding:6px; border:4px solid #ffd54a; border-radius:12px; outline:none; font-family:inherit; }
+  .modal .box { position:relative; }
+  .modal .xclose { position:absolute; top:-14px; right:-14px; width:38px; height:38px; border-radius:50%; border:3px solid #fff; background:#b3261e; color:#fff; font-size:1.1rem; font-weight:800; line-height:1; padding:0; }
+  .modal .xclose:hover { filter:brightness(1.25); transform:rotate(90deg); transition:.2s; }
+  .modal .btns.center { justify-content:center; }
+  .modal .btns.center .pill { flex:none; padding:8px 48px; }
+  .modal .picker { width:min(560px,92vw); }
+  .chipwrap { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-height:50vh; overflow:auto; padding:4px; }
+  .chip { background:var(--c); color:#fff; border:3px solid #fff; border-radius:30px; padding:8px 18px; font-size:1.05rem; font-weight:800; text-shadow:0 2px 0 #0005; transition:.15s; }
+  .chip.off { background:#ffffff1a; color:#fff9; border-color:#fff5; text-decoration:line-through; text-shadow:none; }
+  .chip:hover { transform:scale(1.06); }
+  .modal .btns { display:flex; gap:10px; margin-top:16px; }
+  .modal .btns .pill { flex:1; font-size:1.05rem; }
+  .pill:disabled { opacity:.4; cursor:default; filter:none; }
+  .empty { text-align:center; opacity:.8; padding:20px 0; }
+  .sounds { flex:none; display:flex; gap:6px; margin-top:8px; }
+  .sounds .pill { flex:1; min-width:0; padding:6px 4px; font-size:clamp(.7rem,.9vw,.84rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; justify-content:center; gap:3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="../index.html" class="pill" style="text-decoration:none;display:inline-flex;align-items:center;" title="Quay lại KitSinhHoat">🏠 Kit</a>
+    <h1>SCOREBOARD</h1>
+    <div class="toolbar">
+      <input id="newName" placeholder="Tên đội mới..." maxlength="20">
+      <button class="pill green" id="addBtn">+ Thêm đội</button>
+      <button class="pill" id="pickBtn">👁 Chọn đội</button>      <button class="pill" id="undoBtn" title="Ctrl+Z">↶ Undo</button>
+      <button class="pill" id="redoBtn" title="Ctrl+Y">↷ Redo</button>
+      <button class="pill" id="resetScores">Đặt lại điểm</button>
+      <button class="pill danger" id="clearAll">Xoá tất cả</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="teams" id="teams"></div>
+    <aside class="side">
+      <h2><span class="tr">🏆</span> Xếp hạng</h2>
+      <div id="rank"></div>
+      <div class="sounds">
+        <button class="pill" data-snd="open">🔊 Opening</button>
+        <button class="pill" data-snd="break">🔊 Break</button>
+        <button class="pill" data-snd="discuss">🔊 Discuss</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const PALETTE = [
+  ['#e31b23','#a50f15'], ['#1f6fc5','#134a8e'], ['#2ea043','#1b6b2c'], ['#f08c00','#b36600'],
+  ['#8e44ad','#5e2c75'], ['#d6336c','#9c1f4c'], ['#0ca5a5','#067272'], ['#6c757d','#41484e']
+];
+const KEY = 'scoreboard-v1';
+let teams = [];
+try { teams = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){}
+if (!teams.length) teams = [ {id:1,name:'Team 1',score:0,ci:0}, {id:2,name:'Team 2',score:0,ci:1} ];
+let nextId = Math.max(...teams.map(t=>t.id)) + 1;
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(teams)); } catch(e){} };
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp = n => Math.max(0, Math.min(99999, n));
+const colorOf = t => PALETTE[t.ci % PALETTE.length];
+const vis = () => teams.filter(t => !t.hidden);   // chỉ các đội đang được chọn hiển thị
+
+/* ---------- Lưới đội: tự chọn số cột/hàng để thẻ to nhất mà vẫn hiển thị đủ ---------- */
+function layoutGrid() {
+  const box = $('#teams'), n = vis().length;
+  if (!n) return;
+  const W = box.clientWidth, H = box.clientHeight, gap = parseFloat(getComputedStyle(box).gap) || 8;
+  let best = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const w = (W - gap * (cols - 1)) / cols, h = (H - gap * (rows - 1)) / rows;
+    if (w <= 0 || h <= 0) continue;
+    // ưu tiên thẻ hơi ngang / vuông (~1.1–1.4) để tên đội và chữ số to, tránh thẻ quá cao và hẹp
+    const ratio = w / h;
+    const pen = ratio < 0.8 ? (ratio / 0.8) ** 2 : ratio > 1.9 ? (1.9 / ratio) ** 2 : 1;
+    const score = Math.min(w, h * 1.4) * Math.min(h, w * 1.4) * pen;
+    if (!best || score > best.score) best = { cols, rows, score };
+  }
+  box.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0,1fr))`;
+  box.style.gridTemplateRows = `repeat(${best.rows}, minmax(0,1fr))`;
+}
+
+// số chữ số: tối thiểu 3, tự tăng lên 4, 5... khi điểm đầy
+const digitCount = score => Math.max(3, String(score).length);
+
+function digitsHTML(t) {
+  const n = digitCount(t.score), s = String(t.score).padStart(n, '0');
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const step = i === n - 1 ? 5 : Math.pow(10, n - 1 - i);
+    html += `
+      <div class="digit">
+        <button data-act="add" data-id="${t.id}" data-step="${step}">+${step}</button>
+        <div class="num" data-id="${t.id}" data-i="${i}">${s[i]}</div>
+        <button data-act="add" data-id="${t.id}" data-step="${-step}">−${step}</button>
+      </div>`;
+  }
+  return html;
+}
+
+function render() {
+  $('#teams').innerHTML = vis().map(t => {
+    const [c, d] = colorOf(t);
+    return `<div class="team" id="team-${t.id}" style="--c:${c};--c-dark:${d};--n:${digitCount(t.score)}">
+      <button class="del" data-act="del" data-id="${t.id}" title="Xoá đội">×</button>
+      <button class="name" data-act="edit" data-id="${t.id}" title="Bấm để nhập điểm">${esc(t.name)}</button>
+      <div class="digits" data-n="${digitCount(t.score)}" title="Bấm vào số để tăng">${digitsHTML(t)}</div>
+    </div>`;
+  }).join('') || `<div class="empty">${teams.length ? 'Chưa chọn đội nào để hiển thị. Bấm "Chọn đội".' : 'Chưa có đội nào. Hãy thêm đội mới!'}</div>`;
+  $('#pickBtn').textContent = `👁 Chọn đội (${vis().length}/${teams.length})`;
+  layoutGrid();
+  renderRank();
+}
+
+/* ---------- Bảng xếp hạng có animation (FLIP bằng transform) ---------- */
+const rankEls = new Map();      // id -> {el, shown, lastPos}
+let lastLeader = null;
+
+function sortedTeams() {
+  return vis().sort((a,b) => b.score - a.score || a.id - b.id);
+}
+
+function countTo(obj, to) {
+  const el = obj.el.querySelector('.sc'), from = obj.shown;
+  obj.shown = to;
+  if (from === to) { el.textContent = to; return; }
+  cancelAnimationFrame(obj.raf);
+  const t0 = performance.now(), dur = 600;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (p < 1) obj.raf = requestAnimationFrame(step);
+  };
+  obj.raf = requestAnimationFrame(step);
+}
+
+function renderRank(delta = {}) {
+  const box = $('#rank'), n = vis().length;
+  const sorted = sortedTeams();
+  // xoá hàng của đội đã bị xoá
+  for (const [id, o] of rankEls) if (!vis().some(t => t.id === id)) { o.el.remove(); rankEls.delete(id); }
+  if (!n) { box.innerHTML = '<div class="empty">—</div>'; return; }
+  box.querySelector('.empty')?.remove();
+
+  const H = box.clientHeight;
+  const gap = H / n < 34 ? 4 : 8;
+  const h = Math.max(24, Math.min(70, (H - gap * (n - 1)) / n));
+  const max = Math.max(1, ...sorted.map(t => t.score));
+
+  let pos = 0, prev = null;
+  sorted.forEach((t, i) => {
+    if (t.score !== prev) pos = i + 1;
+    prev = t.score;
+    let o = rankEls.get(t.id);
+    if (!o) {
+      const el = document.createElement('div');
+      el.className = 'rank';
+      el.innerHTML = '<div class="bar"></div><span class="crown">👑</span><div class="pos"></div><div class="nm"></div><div class="sc">0</div><span class="mv"></span>';
+      box.appendChild(el);
+      o = { el, shown: 0, lastPos: null };
+      rankEls.set(t.id, o);
+      el.style.transform = `translateY(${i * (h + gap) + 30}px) scale(.8)`; el.style.opacity = 0;
+      requestAnimationFrame(() => { el.style.transition += ', opacity .5s'; el.style.opacity = 1; });
+    }
+    const el = o.el;
+    el.style.setProperty('--h', h);
+    el.style.setProperty('--c', colorOf(t)[0]);
+    el.style.height = h + 'px';
+    el.style.transform = `translateY(${i * (h + gap)}px)`;
+    el.classList.remove('r1','r2','r3');
+    if (pos <= 3 && t.score > 0) el.classList.add('r' + pos);
+    el.querySelector('.pos').textContent = pos;
+    el.querySelector('.nm').textContent = t.name;
+    el.querySelector('.bar').style.width = (t.score / max * 100) + '%';
+    countTo(o, t.score);
+
+    // hiệu ứng lên/xuống hạng
+    if (o.lastPos !== null && o.lastPos !== pos) {
+      const mv = el.querySelector('.mv');
+      const up = pos < o.lastPos;
+      mv.textContent = (up ? '▲ ' : '▼ ') + Math.abs(o.lastPos - pos);
+      mv.className = 'mv show ' + (up ? 'up' : 'down');
+      void mv.offsetWidth;
+      mv.style.animation = 'none'; void mv.offsetWidth; mv.style.animation = '';
+    }
+    o.lastPos = pos;
+
+    if (delta[t.id]) {
+      const d = delta[t.id];
+      el.classList.remove('hit'); void el.offsetWidth; if (d > 0) el.classList.add('hit');
+      const p = document.createElement('div');
+      p.className = 'pop ' + (d > 0 ? 'plus' : 'minus');
+      p.textContent = (d > 0 ? '+' : '') + d;
+      el.appendChild(p); setTimeout(() => p.remove(), 1100);
+    }
+  });
+  box.style.minHeight = '0';
+
+  // đổi ngôi đầu bảng
+  const leader = sorted[0].score > 0 ? sorted[0].id : null;
+  if (leader !== null && lastLeader !== null && leader !== lastLeader) {
+    const el = rankEls.get(leader).el;
+    el.classList.remove('leaderchange'); void el.offsetWidth; el.classList.add('leaderchange');
+    playSound('lead');
+  }
+  lastLeader = leader;
+}
+
+/* ---------- Cập nhật điểm ---------- */
+function updateTeam(t, d) {
+  const n = digitCount(t.score), s = String(t.score).padStart(n, '0');
+  const dg = document.querySelector(`#team-${t.id} .digits`);
+  if (dg && Number(dg.dataset.n) !== n) {        // đầy -> thêm/bớt cột chữ số
+    dg.dataset.n = n; dg.innerHTML = digitsHTML(t);
+    dg.parentElement.style.setProperty('--n', n);
+    dg.querySelectorAll('.num').forEach(el => el.classList.add('flip'));
+  }
+  document.querySelectorAll(`.num[data-id="${t.id}"]`).forEach(el => {
+    const v = s[el.dataset.i];
+    if (el.textContent !== v) {
+      el.textContent = v; el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip');
+    }
+  });
+  const card = $('#team-' + t.id);
+  if (card && d > 0) { card.classList.remove('pulse'); void card.offsetWidth; card.classList.add('pulse'); }
+  renderRank({ [t.id]: d });
+  save();
+}
+
+document.addEventListener('click', e => {
+  let b = e.target.closest('button');
+  if (!b) {                                   // bấm vào con số = cộng theo cột đó
+    const col = e.target.closest('.digit'); if (!col) return;
+    b = col.querySelector('button');
+  }
+  const t = teams.find(x => x.id == b.dataset.id);
+  switch (b.dataset.act) {
+    case 'add':
+      changeScore(t, Number(b.dataset.step));
+      break;
+    case 'edit': openScorePopup(t); break;
+    case 'del': if (confirm(`Xoá đội "${t.name}"?`)) { pushHistory(); teams = teams.filter(x => x !== t); save(); render(); } break;
+  }
+  if (b.dataset.snd) playSound(b.dataset.snd);
+});
+
+function addTeam() {
+  const inp = $('#newName');
+  const name = inp.value.trim() || `Team ${nextId}`;
+  const used = teams.map(t => t.ci);
+  let ci = 0; while (used.includes(ci)) ci++;
+  pushHistory();
+  teams.push({ id: nextId++, name, score: 0, ci });
+  inp.value = ''; save(); render();
+}
+$('#addBtn').onclick = addTeam;
+$('#newName').addEventListener('keydown', e => { if (e.key === 'Enter') addTeam(); });
+$('#resetScores').onclick = () => { if (confirm('Đặt lại điểm của tất cả các đội về 0?')) { pushHistory(); teams.forEach(t => t.score = 0); lastLeader = null; save(); render(); } };
+$('#clearAll').onclick = () => { if (confirm('Xoá tất cả các đội?')) { pushHistory(); teams = []; rankEls.forEach(o => o.el.remove()); rankEls.clear(); lastLeader = null; save(); render(); } };
+
+new ResizeObserver(() => { layoutGrid(); renderRank(); }).observe($('#teams'));
+new ResizeObserver(() => renderRank()).observe($('#rank'));
+
+/* ---------- Undo / Redo ---------- */
+let undoStack = [], redoStack = [];
+const snap = () => JSON.stringify(teams);
+function pushHistory() {
+  undoStack.push(snap()); if (undoStack.length > 300) undoStack.shift();
+  redoStack = []; refreshHistoryUI();
+}
+function restore(json) {
+  const hid = new Map(teams.map(t => [t.id, t.hidden]));   // undo không đụng tới việc ẩn/hiện
+  teams = JSON.parse(json);
+  teams.forEach(t => { t.hidden = hid.has(t.id) ? !!hid.get(t.id) : !!t.hidden; });
+  nextId = Math.max(nextId, ...teams.map(t => t.id + 1), 1);
+  save(); render(); refreshHistoryUI();
+}
+function undo() { if (!undoStack.length) return; redoStack.push(snap()); restore(undoStack.pop()); }
+function redo() { if (!redoStack.length) return; undoStack.push(snap()); restore(redoStack.pop()); }
+function refreshHistoryUI() {
+  $('#undoBtn').disabled = !undoStack.length;
+  $('#redoBtn').disabled = !redoStack.length;
+}
+$('#undoBtn').onclick = undo;
+$('#redoBtn').onclick = redo;
+
+/* ---------- Đổi điểm nhanh ---------- */
+function changeScore(t, d) {
+  const old = t.score, nv = clamp(old + d);
+  if (nv === old) return;
+  pushHistory(); t.score = nv;
+  playSound(nv > old ? 'up' : 'down'); updateTeam(t, nv - old);
+}
+
+// chọn đội nào được hiển thị (mỗi vòng chỉ hiện các đội được chọn)
+function openTeamPicker() {
+  if (document.querySelector('.modal')) return;
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = '<div class="box picker"></div>';
+  document.body.appendChild(m);
+  const box = m.firstChild;
+  const draw = () => {
+    box.innerHTML = `<h3>Chọn đội hiển thị</h3>
+      <div class="chipwrap">${teams.map(t => `<button class="chip ${t.hidden ? 'off' : ''}" data-pick="${t.id}" style="--c:${colorOf(t)[0]}">${t.hidden ? '' : '✓ '}${esc(t.name)}</button>`).join('') || '<div class="empty">Chưa có đội nào</div>'}</div>
+      <div class="btns"><button class="pill" data-all="1">Chọn tất cả</button><button class="pill" data-all="0">Bỏ chọn hết</button></div>
+      <div class="btns"><button class="pill green" data-done>Xong</button></div>`;
+  };
+  const apply = () => { lastLeader = null; save(); render(); draw(); };
+  draw();
+  m.addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (ev.target === m || b?.hasAttribute('data-done')) return m.remove();
+    if (!b) return;
+    if (b.dataset.pick) { const t = teams.find(x => x.id == b.dataset.pick); t.hidden = !t.hidden; apply(); }
+    else if (b.dataset.all) { const show = b.dataset.all === '1'; teams.forEach(t => t.hidden = !show); apply(); }
+  });
+  m.addEventListener('keydown', ev => { if (ev.key === 'Escape') m.remove(); });
+}
+$('#pickBtn').onclick = openTeamPicker;
+
+// bấm vào tên đội -> popup nhập thẳng điểm
+function openScorePopup(t) {
+  if (document.querySelector('.modal')) return;
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<div class="box" style="--c:${colorOf(t)[0]}">
+    <h3>${esc(t.name)}</h3>
+    <div class="cur">Hiện có: <b>${t.score}</b> điểm</div>
+    <button class="xclose" data-cancel title="Đóng">✕</button>
+    <input type="number" step="1" inputmode="numeric" placeholder="Cộng thêm">
+    <div class="btns center"><button class="pill green" data-ok>Cộng</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  const inp = m.querySelector('input');
+  inp.focus();
+  const close = () => m.remove();
+  const commit = () => {
+    const raw = inp.value; close();
+    if (raw === '') return;
+    changeScore(t, Math.round(Number(raw)));      // cộng dồn vào điểm hiện tại
+  };
+  m.addEventListener('click', ev => {
+    if (ev.target === m || ev.target.hasAttribute('data-cancel')) close();
+    else if (ev.target.hasAttribute('data-ok')) commit();
+  });
+  inp.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') commit();
+    if (ev.key === 'Escape') close();
+  });
+}
+
+// phím tắt: Ctrl+Z / Ctrl+Y
+document.addEventListener('keydown', e => {
+  if (e.target.matches?.('input, textarea')) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+});
+
+refreshHistoryUI();
+
+/* ---------- Âm thanh (WebAudio) ---------- */
+let ctx;
+function playSound(kind) {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const seqs = {
+      open:    [[523,.15],[659,.15],[784,.15],[1047,.35]],
+      break:   [[784,.25],[659,.25],[523,.25],[392,.4]],
+      discuss: [[440,.12],[0,.06],[440,.12],[0,.06],[554,.3]],
+      up:      [[880,.06],[1175,.09]],
+      down:    [[330,.09]],
+      lead:    [[523,.1],[659,.1],[784,.1],[1047,.1],[1319,.3]]
+    };
+    let t = ctx.currentTime;
+    seqs[kind].forEach(([f,d]) => {
+      if (f) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d);
+      }
+      t += d;
+    });
+  } catch(e){}
+}
+
+render();
+</script>
+</body>
+</html>
