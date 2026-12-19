@@ -22,7 +22,7 @@ if (!rtdbOk) {
 
 muteBtn.addEventListener("click", () => {
   audioFX.muted = !audioFX.muted;
-  muteBtn.textContent = audioFX.muted ? "🔇 Âm thanh: Tắt" : "🔊 Âm thanh: Bật";
+  muteBtn.textContent = audioFX.muted ? "🔇" : "🔊";
 });
 
 // Color picker

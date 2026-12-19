@@ -167,11 +167,11 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <a href="../../index.html" class="btn btn-sm">← KitSinhHoat</a>
-        <span>🔔 Nút Bấm Chuông (Live Buzzer)</span>
+        <a href="../../index.html" class="btn btn-sm btn-ghost">←</a>
+        <span>Bấm Chuông</span>
       </div>
       <div class="topbar-actions">
-        <button id="muteBtn" class="btn btn-sm">🔊 Âm thanh: Bật</button>
+        <button id="muteBtn" class="btn btn-sm btn-ghost">🔊</button>
       </div>
     </header>
 
@@ -185,19 +185,19 @@
     <!-- Màn hình chọn vai trò -->
     <section id="lobbyView" class="mode-grid">
       <div class="panel">
-        <h2 style="margin-top:0;">🎙️ Quản Trò (MC)</h2>
-        <button id="createRoomBtn" class="btn btn-primary btn-lg" style="width:100%;margin-top:12px;">✨ Tạo Phòng Chuông</button>
+        <h2 style="margin-top:0;">Quản Trò</h2>
+        <button id="createRoomBtn" class="btn btn-primary btn-lg" style="width:100%;margin-top:12px;">Tạo Phòng</button>
       </div>
 
       <div class="panel">
-        <h2 style="margin-top:0;">📱 Đội Chơi</h2>
+        <h2 style="margin-top:0;">Đội Chơi</h2>
         <div class="field">
-          <label for="joinCodeInput">Mã phòng (4 số)</label>
-          <input id="joinCodeInput" class="input" type="text" inputmode="numeric" maxlength="4" placeholder="VD: 4829" style="font-size:1.3rem;font-weight:800;letter-spacing:4px;text-align:center;">
+          <label for="joinCodeInput">Mã phòng</label>
+          <input id="joinCodeInput" class="input" type="text" inputmode="numeric" maxlength="4" placeholder="0000" style="font-size:1.3rem;font-weight:800;letter-spacing:4px;text-align:center;">
         </div>
         <div class="field">
           <label for="teamNameInput">Tên đội</label>
-          <input id="teamNameInput" class="input" type="text" maxlength="24" placeholder="VD: Tia Chớp">
+          <input id="teamNameInput" class="input" type="text" maxlength="24" placeholder="Tên đội">
         </div>
         <div class="field">
           <label>Màu</label>
@@ -218,21 +218,21 @@
             <div id="hostQr" class="qr-box"></div>
           </div>
           <div class="text-muted" style="font-size:0.82rem;word-break:break-all;" id="hostJoinUrl"></div>
-          <button id="copyLinkBtn" class="btn btn-sm mt-2" style="width:100%;">📋 Copy Link</button>
+          <button id="copyLinkBtn" class="btn btn-sm mt-2" style="width:100%;">Copy Link</button>
           <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <strong>Đội (<span id="teamCount">0</span>)</strong>
           </div>
           <div id="hostTeamList" class="team-list"></div>
-          <button id="closeRoomBtn" class="btn btn-danger btn-sm mt-2" style="width:100%;">🗑️ Đóng Phòng</button>
+          <button id="closeRoomBtn" class="btn btn-danger btn-sm mt-2" style="width:100%;">Đóng Phòng</button>
         </div>
 
         <div class="panel" style="display:flex;flex-direction:column;gap:16px;">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
             <span id="hostStatusPill" class="pill pill-amber">⏸️ Đang khóa chuông</span>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <button id="openBuzzerBtn" class="btn btn-success btn-lg">🟢 Mở Chuông</button>
-              <button id="lockBuzzerBtn" class="btn btn-danger">🔒 Khóa</button>
+              <button id="openBuzzerBtn" class="btn btn-success btn-lg">Mở Chuông</button>
+              <button id="lockBuzzerBtn" class="btn btn-danger">Khóa</button>
             </div>
           </div>
 

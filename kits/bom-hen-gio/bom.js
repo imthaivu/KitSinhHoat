@@ -33,7 +33,7 @@ const muteBtn = document.getElementById("muteBtn");
 
 muteBtn.addEventListener("click", () => {
   audioFX.muted = !audioFX.muted;
-  muteBtn.textContent = audioFX.muted ? "🔇 Âm thanh: Tắt" : "🔊 Âm thanh: Bật";
+  muteBtn.textContent = audioFX.muted ? "🔇" : "🔊";
 });
 
 document.getElementById("nextPromptBtn").addEventListener("click", () => {

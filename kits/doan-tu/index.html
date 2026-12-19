@@ -94,12 +94,12 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <a href="../../index.html" class="btn btn-sm">← KitSinhHoat</a>
-        <span>🎭 Đoán Từ / Heads Up!</span>
+        <a href="../../index.html" class="btn btn-sm btn-ghost">←</a>
+        <span>Đoán Từ</span>
       </div>
       <div class="topbar-actions">
-        <span id="fsStatusPill" class="pill pill-amber">⏳ Đang tải bộ từ...</span>
-        <button id="newPackBtn" class="btn btn-primary btn-sm">+ Tạo Bộ Từ</button>
+        <span id="fsStatusPill" class="pill">...</span>
+        <button id="newPackBtn" class="btn btn-primary btn-sm">+ Bộ từ</button>
       </div>
     </header>
 
@@ -108,7 +108,6 @@
       <div class="panel mb-2" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
         <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
           <div>
-            <label class="text-muted" style="font-size:0.85rem;display:block;">Thời gian</label>
             <select id="durationSelect" class="select" style="width:auto;">
               <option value="45">45s</option>
               <option value="60" selected>60s</option>
@@ -117,17 +116,16 @@
             </select>
           </div>
           <div>
-            <label class="text-muted" style="font-size:0.85rem;display:block;">Cảm biến</label>
-            <button id="tiltToggleBtn" class="btn btn-sm">📱 Nghiêng máy: Tắt</button>
+            <button id="tiltToggleBtn" class="btn btn-sm">Nghiêng: Tắt</button>
           </div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button id="seedFirestoreBtn" class="btn btn-sm hidden">☁️ Đẩy mẫu lên Firestore</button>
-          <button id="startGameBtn" class="btn btn-success btn-lg">▶️ Bắt Đầu</button>
+          <button id="seedFirestoreBtn" class="btn btn-sm hidden">Đẩy mẫu lên Firestore</button>
+          <button id="startGameBtn" class="btn btn-success btn-lg">Bắt Đầu</button>
         </div>
       </div>
 
-      <h3 style="margin:0 0 12px;">Chọn bộ từ (<span id="selectedCount">0</span>):</h3>
+      <h3 style="margin:0 0 12px;">Bộ từ (<span id="selectedCount">0</span>)</h3>
       <div id="packsGrid" class="packs-grid"></div>
     </section>
 
@@ -143,12 +141,12 @@
         <div id="wordDisplay" class="word-display">CHUẨN BỊ...</div>
 
         <div class="play-actions">
-          <button id="passBtn" class="btn btn-danger">⏭️ BỎ QUA (←)</button>
-          <button id="correctBtn" class="btn btn-success">✅ ĐÚNG! (Space / →)</button>
+          <button id="passBtn" class="btn btn-danger">Bỏ qua</button>
+          <button id="correctBtn" class="btn btn-success">Đúng</button>
         </div>
       </div>
       <div style="text-align:center;margin-top:10px;">
-        <button id="stopEarlyBtn" class="btn btn-sm btn-ghost">⏹️ Dừng</button>
+        <button id="stopEarlyBtn" class="btn btn-sm btn-ghost">Dừng</button>
       </div>
     </section>
 
