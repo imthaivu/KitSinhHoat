@@ -1,173 +1,412 @@
 <!doctype html>
 <html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
-    <title>Semaphore 3D — Tiếng Việt sang Cờ Semaphore</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
-      rel="stylesheet"
-    />
-    <script type="module" crossorigin src="./assets/index-EkyQBqIr.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C-R0t5dX.css">
-    <style>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>if (!location.pathname.endsWith('/') && !location.pathname.endsWith('.html')) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+  <title>Semaphore 3D — Tiếng Việt sang Cờ Semaphore</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet" />
+  <script type="module" crossorigin src="./assets/index-EkyQBqIr.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C-R0t5dX.css">
+  <style>
+    .hud-top {
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      border-radius: 18px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+      pointer-events: auto;
+    }
+
+    .brand-badge {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      padding: 0;
+      border-radius: 0;
+      gap: 10px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .back-btn:focus-visible {
+      outline: 2px solid var(--accent-yellow);
+      outline-offset: 2px;
+    }
+
+    .btn-practice {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-practice:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-practice.is-practicing {
+      background: rgba(255, 208, 0, 0.18);
+      border-color: rgba(255, 208, 0, 0.48);
+      color: var(--accent-yellow);
+      font-weight: 600;
+    }
+
+    .btn-practice.is-practicing:hover {
+      background: rgba(255, 208, 0, 0.28);
+    }
+
+    .view-toggle,
+    .active-card,
+    .speed-control,
+    #btn-restart,
+    #btn-prev,
+    #btn-next {
+      display: none !important;
+    }
+
+    /* Simplified Morse-like bottom dock */
+    .hud-bottom {
+      width: min(620px, calc(100% - 28px));
+      padding: 14px 16px;
+      gap: 12px;
+      border-radius: 20px;
+    }
+
+    .input-wrap {
+      position: relative;
+      width: 100%;
+      flex: none;
+    }
+
+    #vn-input {
+      height: 44px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    #vn-input::placeholder {
+      animation: placeholderBlink 1.2s ease-in-out infinite;
+    }
+
+    @keyframes placeholderBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .input-wrap.is-masked #vn-input,
+    .input-wrap.is-masked #btn-clear {
+      visibility: hidden;
+    }
+
+    .hidden-mask {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px dashed rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hidden-mask:hover {
+      background: rgba(255, 208, 0, 0.1);
+      border-color: rgba(255, 208, 0, 0.45);
+    }
+
+    .hidden-mask[hidden] {
+      display: none;
+    }
+
+    .mask-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .mask-action {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 208, 0, 0.2);
+      color: var(--accent-yellow);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .transport-group {
+      flex-shrink: 0;
+    }
+
+    .primary-btn {
+      min-width: 108px;
+      justify-content: center;
+      height: 40px;
+      border-radius: 999px;
+      padding: 0 18px;
+    }
+
+    .speed-group {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .speed-btn {
+      flex: 1;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 10px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .speed-btn:hover:not(.active) {
+      color: var(--text-main);
+    }
+
+    .speed-btn.active {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .sequence-wrap {
+      width: 100%;
+    }
+
+    .sequence-strip:empty:before {
+      content: none !important;
+    }
+
+    .sequence-wrap.is-masked {
+      display: none;
+    }
+
+    .sequence-mask-note {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .sequence-mask-note:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+    }
+
+    .sequence-mask-note[hidden] {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
       .hud-top {
-        top: 16px;
-        left: 18px;
-        right: 18px;
-        max-width: 1080px;
-        margin: 0 auto;
-        padding: 10px 16px;
-        border-radius: 18px;
-        background: var(--glass-bg);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid var(--glass-border);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
-        pointer-events: auto;
-      }
-      .brand-badge {
-        background: transparent;
-        border: none;
-        box-shadow: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        padding: 0;
-        border-radius: 0;
-        gap: 10px;
-      }
-      .back-btn {
-        display: inline-flex;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
-        justify-content: center;
-        padding: 7px 12px;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        background: rgba(255, 255, 255, 0.08);
-        color: var(--text-main);
-        text-decoration: none;
-        font-size: 15px;
-        font-weight: 600;
-        line-height: 1;
-        flex-shrink: 0;
-        transition: background 0.15s ease, border-color 0.15s ease;
       }
-      .back-btn:hover {
-        background: rgba(255, 255, 255, 0.2);
-        border-color: rgba(255, 255, 255, 0.3);
-      }
-      .back-btn:focus-visible {
-        outline: 2px solid var(--accent-yellow);
-        outline-offset: 2px;
-      }
-      .view-toggle {
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-      }
-      .active-card {
-        top: 96px;
-      }
-      @media (max-width: 720px) {
-        .hud-top {
-          top: 12px;
-          left: 12px;
-          right: 12px;
-          flex-direction: row;
-          flex-wrap: wrap;
-          align-items: center;
-        }
-        .active-card {
-          top: 130px;
-          right: 12px;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div id="canvas-container"></div>
 
-    <!-- Top minimal title & view toggle -->
-    <header class="hud-top">
-      <div class="brand-badge">
-        <a href="../../index.html" class="back-btn" title="Quay lại" aria-label="Quay lại">←</a>
-        <span class="oscar-icon" aria-hidden="true"></span>
-        <div>
-          <h1>Semaphore 3D</h1>
-          <p>Chuyển tiếng Việt (Telex) sang cờ Semaphore</p>
-        </div>
+      .hud-bottom {
+        bottom: 12px;
+        width: calc(100% - 20px);
+        padding: 12px;
+      }
+
+      .controls-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .primary-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top minimal title & view toggle -->
+  <header class="hud-top">
+    <div class="brand-badge">
+      <a href="../../index.html" class="back-btn" title="Quay lại" aria-label="Quay lại">←</a>
+      <span class="oscar-icon" aria-hidden="true"></span>
+      <div>
+        <h1>Semaphore 3D</h1>
       </div>
+    </div>
 
-      <div class="view-toggle" role="group" aria-label="Góc nhìn">
-        <button id="btn-view-front" class="view-btn active" type="button">
-          Trước (Nhận)
+    <button type="button" class="btn-practice" id="btn-practice" title="Luyện nhìn cờ câu mẫu">
+      <svg id="practice-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+        <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+      </svg>
+      <span id="practice-label">Luyện tập</span>
+    </button>
+
+    <div class="view-toggle" role="group" aria-label="Góc nhìn">
+      <button id="btn-view-front" class="view-btn active" type="button">
+        Trước (Nhận)
+      </button>
+      <button id="btn-view-back" class="view-btn" type="button">
+        Sau (Gửi)
+      </button>
+    </div>
+  </header>
+
+  <!-- Active character floating readout -->
+  <aside id="active-signal-card" class="active-card" aria-live="polite">
+    <div class="active-char-wrap">
+      <span id="active-char" class="active-char">␣</span>
+      <span id="active-orig" class="active-orig"></span>
+    </div>
+    <div class="active-meta">
+      <span id="active-label" class="active-label">Sẵn sàng</span>
+      <span id="active-progress" class="active-progress">0 / 0</span>
+    </div>
+  </aside>
+
+  <!-- Bottom floating control dock -->
+  <footer class="hud-bottom">
+    <div class="input-wrap" id="input-wrap">
+      <input id="vn-input" type="text" value="Xin chào" placeholder="Xin chào"
+        autocomplete="off" spellcheck="false" maxlength="200" />
+      <button type="button" class="hidden-mask" id="btn-reveal" hidden aria-label="Hiện đáp án">
+        <span class="mask-action">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          Hiện đáp án
+        </span>
+      </button>
+      <button id="btn-clear" class="icon-btn" type="button" title="Xóa văn bản" aria-label="Xóa">
+        ✕
+      </button>
+    </div>
+
+    <div class="controls-row">
+      <div class="transport-group">
+        <button id="btn-play" class="primary-btn" type="button">
+          <span id="play-icon">▶</span>
+          <span id="play-text">Phát</span>
         </button>
-        <button id="btn-view-back" class="view-btn" type="button">
-          Sau (Gửi)
+        <button id="btn-restart" class="secondary-btn" type="button" title="Phát lại từ đầu" aria-label="Phát lại">
+          ↺
+        </button>
+        <button id="btn-prev" class="secondary-btn" type="button" title="Ký tự trước" aria-label="Trước">
+          ‹
+        </button>
+        <button id="btn-next" class="secondary-btn" type="button" title="Ký tự sau" aria-label="Sau">
+          ›
         </button>
       </div>
-    </header>
 
-    <!-- Active character floating readout -->
-    <aside id="active-signal-card" class="active-card" aria-live="polite">
-      <div class="active-char-wrap">
-        <span id="active-char" class="active-char">␣</span>
-        <span id="active-orig" class="active-orig"></span>
+      <div class="speed-group" role="radiogroup" aria-label="Tốc độ">
+        <button type="button" class="speed-btn" data-speed="0.5" aria-pressed="false">Rất chậm</button>
+        <button type="button" class="speed-btn" data-speed="0.8" aria-pressed="false">Chậm</button>
+        <button type="button" class="speed-btn active" data-speed="1" aria-pressed="true">Vừa</button>
+        <button type="button" class="speed-btn" data-speed="1.6" aria-pressed="false">Nhanh</button>
       </div>
-      <div class="active-meta">
-        <span id="active-label" class="active-label">Sẵn sàng</span>
-        <span id="active-progress" class="active-progress">0 / 0</span>
-      </div>
-    </aside>
 
-    <!-- Bottom floating control dock -->
-    <footer class="hud-bottom">
+      <label class="speed-control">
+        <span>Tốc độ</span>
+        <input id="speed-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+        <span id="speed-value">1.0×</span>
+      </label>
+    </div>
+
+    <div class="sequence-wrap" id="sequence-wrap">
       <div id="sequence-strip" class="sequence-strip" aria-label="Chuỗi ký tự semaphore"></div>
+      <button type="button" class="sequence-mask-note" id="sequence-mask-note" hidden></button>
+    </div>
+  </footer>
 
-      <div class="controls-row">
-        <div class="input-wrap">
-          <input
-            id="vn-input"
-            type="text"
-            value="Xin chào Việt Nam"
-            placeholder="Nhập văn bản tiếng Việt..."
-            autocomplete="off"
-            spellcheck="false"
-            maxlength="200"
-          />
-          <button id="btn-clear" class="icon-btn" type="button" title="Xóa văn bản" aria-label="Xóa">
-            ✕
-          </button>
-        </div>
+  <script defer src="practice.js"></script>
+</body>
 
-        <div class="transport-group">
-          <button id="btn-play" class="primary-btn" type="button">
-            <span id="play-icon">▶</span>
-            <span id="play-text">Phát</span>
-          </button>
-          <button id="btn-restart" class="secondary-btn" type="button" title="Phát lại từ đầu" aria-label="Phát lại">
-            ↺
-          </button>
-          <button id="btn-prev" class="secondary-btn" type="button" title="Ký tự trước" aria-label="Trước">
-            ‹
-          </button>
-          <button id="btn-next" class="secondary-btn" type="button" title="Ký tự sau" aria-label="Sau">
-            ›
-          </button>
-        </div>
-
-        <label class="speed-control">
-          <span>Tốc độ</span>
-          <input id="speed-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
-          <span id="speed-value">1.0×</span>
-        </label>
-      </div>
-    </footer>
-
-  </body>
 </html>

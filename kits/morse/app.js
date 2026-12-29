@@ -159,7 +159,7 @@
     if (!trimmed) {
       currentMorseString = '';
       currentTokens = [];
-      morseDisplay.innerHTML = '<span class="placeholder">Mã Morse sẽ hiện ở đây...</span>';
+      morseDisplay.innerHTML = '';
       unknownHint.hidden = true;
       btnPlay.disabled = true;
       btnCopy.disabled = true;

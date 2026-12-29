@@ -208,6 +208,12 @@ h1 {
 .text-input::placeholder {
   color: #cbd5e1;
   font-weight: 500;
+  animation: placeholderBlink 1.2s ease-in-out infinite;
+}
+
+@keyframes placeholderBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
 }
 
 .text-input:focus {
@@ -266,7 +272,7 @@ h1 {
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   border: none;
   border-radius: 10px 10px 0 0;
@@ -427,8 +433,7 @@ h1 {
 }
 
 .morse-strip.is-masked {
-  align-items: center;
-  cursor: pointer;
+  display: none;
 }
 
 .morse-strip.is-masked .morse-display,
