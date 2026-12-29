@@ -14,17 +14,40 @@
   const TOP_TUBE_R = 0.25;
   const TOP_COLLAR_Y = HALF_H + CHAMBER_R + 0.50; // ~2.145
   const CUP_REST_Y = TOP_COLLAR_Y + 0.205; // ~2.35
+  const DOME_TOP_Y = HALF_H + CHAMBER_R; // ~1.645
+  const TOP_TUBE_BOTTOM = HALF_H + Math.sqrt(CHAMBER_R * CHAMBER_R - TOP_TUBE_R * TOP_TUBE_R) - 0.04; // ~1.57
+  const TOP_TUBE_TOP = TOP_COLLAR_Y + 0.02; // ~2.165
+  const INLET_Y = DOME_TOP_Y - BALL_R - 0.02; // ~1.425
+
+  // Physics constants
+  const FIXED_DT = 1 / 120;
+  const MAX_SUBSTEPS = 4;
+  const SOLVER_ITERS = 4;
+  const GRAVITY = -16.0;
+  const MAX_SPEED = 8.2;
+  const MAX_ANG_SPEED = 22.0;
 
   let renderer = null;
   let canvas = null;
   let envMap = null;
   let animFrameId = null;
   let lastTime = performance.now();
+  let physicsAccumulator = 0;
+  let simTime = 0;
   const tumblers = [];
 
   // Shared geometries & texture cache
   const sharedGeo = {};
   const ballTextureCache = new Map();
+
+  // Reusable scratch math objects (zero per-frame GC allocation)
+  const hasThree = typeof THREE !== 'undefined';
+  const _v1 = hasThree ? new THREE.Vector3() : null;
+  const _v2 = hasThree ? new THREE.Vector3() : null;
+  const _axis = hasThree ? new THREE.Vector3() : null;
+  const _q1 = hasThree ? new THREE.Quaternion() : null;
+  const _identityQuat = hasThree ? new THREE.Quaternion() : null;
+  const _zNeg = hasThree ? new THREE.Vector3(0, 0, -1) : null;
 
   function getSharedGeometries() {
     if (sharedGeo.ball) return sharedGeo;
@@ -34,7 +57,9 @@
     sharedGeo.chamberBowl = new THREE.SphereGeometry(CHAMBER_R, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
     sharedGeo.flangeRing = new THREE.TorusGeometry(CHAMBER_R + 0.045, 0.05, 16, 48);
     sharedGeo.flangeLip = new THREE.CylinderGeometry(CHAMBER_R + 0.09, CHAMBER_R + 0.09, 0.05, 48, 1, true);
-    sharedGeo.topTube = new THREE.CylinderGeometry(TOP_TUBE_R, TOP_TUBE_R, 1.48, 32, 1, true);
+
+    const topTubeLen = TOP_TUBE_TOP - TOP_TUBE_BOTTOM;
+    sharedGeo.topTube = new THREE.CylinderGeometry(TOP_TUBE_R, TOP_TUBE_R, topTubeLen, 32, 1, true);
     sharedGeo.topCollar = new THREE.CylinderGeometry(0.37, 0.37, 0.06, 36);
     sharedGeo.topCup = new THREE.CylinderGeometry(0.275, 0.335, 0.38, 32, 1, true);
     sharedGeo.topCupRim = new THREE.TorusGeometry(0.275, 0.024, 12, 32);
@@ -42,18 +67,31 @@
     sharedGeo.sideTubeRim = new THREE.TorusGeometry(SIDE_TUBE_R, 0.024, 12, 32);
     sharedGeo.sideCollar = new THREE.BoxGeometry(0.58, 0.06, 0.50);
 
-    const elbowCurve = new THREE.CatmullRomCurve3([
+    // Visual elbow stops cleanly at chamber wall; radius matches SIDE_TUBE_R (> BALL_R)
+    const visualElbowCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(SIDE_TUBE_X, SIDE_TUBE_BOTTOM, 0),
       new THREE.Vector3(SIDE_TUBE_X + 0.02, SIDE_TUBE_BOTTOM - 0.25, 0),
       new THREE.Vector3(SIDE_TUBE_X + 0.18, -HALF_H + 0.03, 0),
       new THREE.Vector3(-CHAMBER_R + 0.04, -HALF_H - 0.02, 0),
     ]);
-    sharedGeo.elbowCurve = elbowCurve;
-    sharedGeo.sideElbow = new THREE.TubeGeometry(elbowCurve, 20, 0.195, 20, false);
+    sharedGeo.sideElbow = new THREE.TubeGeometry(visualElbowCurve, 24, SIDE_TUBE_R, 20, false);
 
-    // Leg strut geometry
+    // Logical ball feed path extends smoothly into the chamber interior (no wall snap)
+    const feedCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(SIDE_TUBE_X, SIDE_TUBE_BOTTOM, 0),
+      new THREE.Vector3(SIDE_TUBE_X + 0.02, SIDE_TUBE_BOTTOM - 0.25, 0),
+      new THREE.Vector3(SIDE_TUBE_X + 0.18, -HALF_H + 0.03, 0),
+      new THREE.Vector3(-CHAMBER_R + 0.04, -HALF_H - 0.02, 0),
+      new THREE.Vector3(-CHAMBER_R + BALL_R + 0.06, -HALF_H - 0.05, 0),
+    ]);
+    sharedGeo.feedCurve = feedCurve;
+    sharedGeo.feedCurveLen = feedCurve.getLength();
+    sharedGeo.feedVertLen = SIDE_TUBE_TOP - SIDE_TUBE_BOTTOM;
+
+    // Leg strut & hook geometries
     sharedGeo.legStrut = new THREE.CylinderGeometry(0.038, 0.052, 1.15, 12);
     sharedGeo.legFoot = new THREE.CylinderGeometry(0.065, 0.075, 0.04, 16);
+    sharedGeo.topHook = new THREE.BoxGeometry(0.08, 0.16, 0.08);
     return sharedGeo;
   }
 
@@ -64,7 +102,6 @@
     const envScene = new THREE.Scene();
     envScene.background = new THREE.Color(0x2a1418);
 
-    // Studio softboxes for realistic glass specular highlights
     const panelMat1 = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const panelMat2 = new THREE.MeshBasicMaterial({ color: 0xffe8cc });
     const panelMat3 = new THREE.MeshBasicMaterial({ color: 0xd8ecff });
@@ -105,7 +142,6 @@
     c.height = h;
     const ctx = c.getContext('2d');
 
-    // Rich base gradient
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, shadeColor(hexColor, 18));
     grad.addColorStop(0.5, hexColor);
@@ -113,31 +149,27 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Draw number medallions at front (u=0.25 -> x=128) and back (u=0.75 -> x=384)
+    // Number medallions at front (u=0.25 -> x=128) and back (u=0.75 -> x=384)
     [w * 0.25, w * 0.75].forEach((cx) => {
       const cy = h * 0.5;
       const r = 56;
 
-      // Subtle outer ring
       ctx.beginPath();
       ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
       ctx.fill();
 
-      // White medallion
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
 
-      // Inner accent ring
       ctx.beginPath();
       ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
       ctx.strokeStyle = shadeColor(hexColor, -25);
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Crisp number
       ctx.fillStyle = '#181010';
       ctx.font = '700 66px "Be Vietnam Pro", Arial, sans-serif';
       ctx.textAlign = 'center';
@@ -271,9 +303,9 @@
       jarGroup.add(foot);
     });
 
-    // Top central exit tube
+    // Top central exit tube (starts cleanly at dome apex, never protrudes inside chamber)
     const topTube = new THREE.Mesh(geo.topTube, mats.clearGlass);
-    topTube.position.y = HALF_H + 0.72;
+    topTube.position.y = (TOP_TUBE_TOP + TOP_TUBE_BOTTOM) / 2;
     topTube.renderOrder = 4;
     jarGroup.add(topTube);
 
@@ -283,7 +315,7 @@
     collar.renderOrder = 5;
     jarGroup.add(collar);
 
-    const hook = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), mats.rimGlass);
+    const hook = new THREE.Mesh(geo.topHook, mats.rimGlass);
     hook.position.set(-0.35, TOP_COLLAR_Y - 0.08, 0);
     hook.rotation.z = 0.25;
     hook.renderOrder = 5;
@@ -342,19 +374,34 @@
     envMap = createStudioEnvironment(renderer);
   }
 
-  function getSideTubeStackY(index, count) {
-    const spacing = BALL_R * 2.01;
+  function disposeTumbler(t) {
+    if (t.mats) {
+      Object.values(t.mats).forEach((m) => { if (m && m.dispose) m.dispose(); });
+    }
+    if (t.balls) {
+      t.balls.forEach((b) => {
+        if (b.mesh && b.mesh.material && b.mesh.material.dispose) {
+          b.mesh.material.dispose();
+        }
+      });
+    }
+  }
+
+  function getSideTubeStackY(index) {
+    const spacing = BALL_R * 2.02;
     const minY = SIDE_TUBE_BOTTOM + BALL_R + 0.02;
     return minY + index * spacing;
   }
 
   function getRestingChamberPos(index, count) {
+    const maxR = CHAMBER_R - BALL_R - 0.02;
     const angle = (index / Math.max(1, count)) * Math.PI * 2 + index * 0.7;
-    const ringR = count <= 4 ? 0.28 : (index % 2 === 0 ? 0.24 : 0.52);
+    const ringR = count <= 4 ? 0.28 : (index % 2 === 0 ? 0.24 : 0.48);
     const x = Math.cos(angle) * ringR;
     const z = Math.sin(angle) * ringR;
-    const y = -HALF_H - Math.sqrt(Math.max(0.05, (CHAMBER_R - BALL_R) ** 2 - x * x - z * z)) + 0.08 + (index % 3) * 0.04;
-    return new THREE.Vector3(x, y, z);
+    const bowlY = -HALF_H - Math.sqrt(Math.max(0.04, maxR * maxR - x * x - z * z));
+    const layer = Math.floor(index / 5) * (BALL_R * 1.65);
+    return new THREE.Vector3(x, bowlY + layer, z);
   }
 
   function createTumblerInstance(index, count, color, isInitial, winningDigit) {
@@ -365,7 +412,6 @@
     camera.position.set(0.14, 0.96, 9.3);
     camera.lookAt(-0.14, 0.94, 0);
 
-    // Studio lighting
     const hemi = new THREE.HemisphereLight(0xffffff, 0x6b2830, 0.85);
     scene.add(hemi);
 
@@ -388,7 +434,6 @@
     const jarGroup = buildJarMeshGroup(mats);
     rootGroup.add(jarGroup);
 
-    // Balls
     const geo = getSharedGeometries();
     const balls = [];
     for (let i = 0; i < count; i++) {
@@ -408,12 +453,12 @@
       const pos = isWinner
         ? new THREE.Vector3(0, CUP_REST_Y, 0)
         : (isInitial
-          ? new THREE.Vector3(SIDE_TUBE_X, getSideTubeStackY(i, count), 0)
+          ? new THREE.Vector3(SIDE_TUBE_X, getSideTubeStackY(i), 0)
           : getRestingChamberPos(i, count));
 
       mesh.position.copy(pos);
       if (isWinner) {
-        mesh.rotation.set(0, 0, 0);
+        mesh.quaternion.copy(_identityQuat);
       } else {
         mesh.rotation.set(
           (Math.random() - 0.5) * 0.6,
@@ -429,7 +474,15 @@
         vel: new THREE.Vector3(),
         angVel: new THREE.Vector3(),
         mode: isWinner ? 'cup' : (isInitial ? 'side' : 'chamber'),
-        anim: null,
+        // Smooth per-ball turbulence parameters
+        noisePhaseX: Math.random() * Math.PI * 2,
+        noisePhaseY: Math.random() * Math.PI * 2,
+        noisePhaseZ: Math.random() * Math.PI * 2,
+        noiseFreq: 2.8 + Math.random() * 2.2,
+        // State objects for feed / reveal / drop phases
+        feed: null,
+        reveal: null,
+        dropDone: null,
       });
     }
 
@@ -439,168 +492,574 @@
       scene,
       camera,
       rootGroup,
+      jarGroup,
+      mats,
       balls,
       count,
       color,
-      spinning: false,
+      airPower: 0,
+      targetAirPower: 0,
       targetTiltX: 0,
       targetTiltY: 0,
+      shakePhase: Math.random() * Math.PI * 2,
     };
   }
 
-  function constrainToChamber(ball) {
-    const p = ball.mesh.position;
+  // Quaternion angular velocity integration in local space
+  function integrateRotation(mesh, angVel, dt) {
+    const speed = angVel.length();
+    if (speed < 1e-5) return;
+    _axis.copy(angVel).divideScalar(speed);
+    _q1.setFromAxisAngle(_axis, speed * dt);
+    mesh.quaternion.premultiply(_q1);
+    mesh.quaternion.normalize();
+  }
+
+  // Sample position and unit tangent along vertical side tube + curved elbow
+  function sampleFeedPath(s, outPos, outTan) {
+    const geo = getSharedGeometries();
+    const vertLen = geo.feedVertLen;
+    if (s <= vertLen) {
+      outPos.set(SIDE_TUBE_X, SIDE_TUBE_TOP - s, 0);
+      outTan.set(0, -1, 0);
+    } else {
+      const u = Math.min(1, Math.max(0, (s - vertLen) / geo.feedCurveLen));
+      geo.feedCurve.getPointAt(u, outPos);
+      geo.feedCurve.getTangentAt(u, outTan);
+    }
+  }
+
+  // Apply wall contact response with restitution cutoff & rolling friction torque
+  function applyWallContact(ball, nx, ny, nz, dt, isResting) {
     const v = ball.vel;
-    const maxR = CHAMBER_R - BALL_R - 0.02;
+    const w = ball.angVel;
+    const vn = v.x * nx + v.y * ny + v.z * nz;
+
+    let jn = 0;
+    if (vn > 0) {
+      const e = vn < 0.35 ? 0 : (isResting ? 0.25 : 0.62);
+      jn = (1 + e) * vn;
+      v.x -= jn * nx;
+      v.y -= jn * ny;
+      v.z -= jn * nz;
+    }
+
+    // Contact point relative to ball center is r = BALL_R * n
+    // Surface velocity at contact: v_c = v + w x r
+    const rx = BALL_R * nx;
+    const ry = BALL_R * ny;
+    const rz = BALL_R * nz;
+    const vcx = v.x + (w.y * rz - w.z * ry);
+    const vcy = v.y + (w.z * rx - w.x * rz);
+    const vcz = v.z + (w.x * ry - w.y * rx);
+
+    const vcn = vcx * nx + vcy * ny + vcz * nz;
+    const vtx = vcx - vcn * nx;
+    const vty = vcy - vcn * ny;
+    const vtz = vcz - vcn * nz;
+    const vtLen = Math.hypot(vtx, vty, vtz);
+
+    if (vtLen > 1e-4) {
+      const tx = vtx / vtLen;
+      const ty = vty / vtLen;
+      const tz = vtz / vtLen;
+
+      const mu = isResting ? 0.48 : 0.22;
+      const normalSupport = Math.max(jn, isResting ? 0.35 * dt : 0.12 * dt);
+      const jt = Math.min(mu * normalSupport, (2 / 7) * vtLen);
+
+      // Linear friction impulse J = -jt * t
+      v.x -= jt * tx;
+      v.y -= jt * ty;
+      v.z -= jt * tz;
+
+      // Angular impulse: dw = (5 / (2 * R)) * (n x (-jt * t))
+      const factor = (2.5 / BALL_R) * jt;
+      w.x -= factor * (ny * tz - nz * ty);
+      w.y -= factor * (nz * tx - nx * tz);
+      w.z -= factor * (nx * ty - ny * tx);
+    }
+  }
+
+  function constrainToChamber(ball, dt, isResting) {
+    const p = ball.mesh.position;
+    const maxR = CHAMBER_R - BALL_R - 0.015;
 
     if (p.y > HALF_H) {
-      // Top dome sphere centered at (0, HALF_H, 0)
-      const rel = new THREE.Vector3(p.x, p.y - HALF_H, p.z);
-      const dist = rel.length();
-      if (dist > maxR && dist > 0.0001) {
-        const n = rel.divideScalar(dist);
-        p.set(n.x * maxR, HALF_H + n.y * maxR, n.z * maxR);
-        const vn = v.dot(n);
-        if (vn > 0) v.addScaledVector(n, -1.75 * vn);
+      const rx = p.x;
+      const ry = p.y - HALF_H;
+      const rz = p.z;
+      const dist = Math.hypot(rx, ry, rz);
+      if (dist > maxR && dist > 1e-5) {
+        const nx = rx / dist;
+        const ny = ry / dist;
+        const nz = rz / dist;
+        p.set(nx * maxR, HALF_H + ny * maxR, nz * maxR);
+        applyWallContact(ball, nx, ny, nz, dt, isResting);
       }
     } else if (p.y < -HALF_H) {
-      // Bottom bowl sphere centered at (0, -HALF_H, 0)
-      const rel = new THREE.Vector3(p.x, p.y + HALF_H, p.z);
-      const dist = rel.length();
-      if (dist > maxR && dist > 0.0001) {
-        const n = rel.divideScalar(dist);
-        p.set(n.x * maxR, -HALF_H + n.y * maxR, n.z * maxR);
-        const vn = v.dot(n);
-        if (vn > 0) v.addScaledVector(n, -1.65 * vn);
+      const rx = p.x;
+      const ry = p.y + HALF_H;
+      const rz = p.z;
+      const dist = Math.hypot(rx, ry, rz);
+      if (dist > maxR && dist > 1e-5) {
+        const nx = rx / dist;
+        const ny = ry / dist;
+        const nz = rz / dist;
+        p.set(nx * maxR, -HALF_H + ny * maxR, nz * maxR);
+        applyWallContact(ball, nx, ny, nz, dt, isResting);
       }
     } else {
-      // Cylinder wall
       const rXZ = Math.hypot(p.x, p.z);
-      if (rXZ > maxR && rXZ > 0.0001) {
+      if (rXZ > maxR && rXZ > 1e-5) {
         const nx = p.x / rXZ;
         const nz = p.z / rXZ;
         p.x = nx * maxR;
         p.z = nz * maxR;
-        const vn = v.x * nx + v.z * nz;
-        if (vn > 0) {
-          v.x -= 1.75 * vn * nx;
-          v.z -= 1.75 * vn * nz;
-        }
+        applyWallContact(ball, nx, 0, nz, dt, isResting);
       }
     }
   }
 
-  function resolveBallCollisions(chamberBalls) {
-    const minDist = BALL_R * 2.02;
+  function resolveBallCollisions(chamberBalls, isResting, applyImpulse) {
+    const minDist = BALL_R * 2.005;
     const minDistSq = minDist * minDist;
+
     for (let i = 0; i < chamberBalls.length; i++) {
+      const a = chamberBalls[i];
+      const pa = a.mesh.position;
       for (let j = i + 1; j < chamberBalls.length; j++) {
-        const a = chamberBalls[i];
         const b = chamberBalls[j];
-        const dx = b.mesh.position.x - a.mesh.position.x;
-        const dy = b.mesh.position.y - a.mesh.position.y;
-        const dz = b.mesh.position.z - a.mesh.position.z;
+        const pb = b.mesh.position;
+        const dx = pb.x - pa.x;
+        const dy = pb.y - pa.y;
+        const dz = pb.z - pa.z;
         const dSq = dx * dx + dy * dy + dz * dz;
-        if (dSq < minDistSq && dSq > 0.00001) {
+
+        if (dSq < minDistSq && dSq > 1e-8) {
           const d = Math.sqrt(dSq);
           const nx = dx / d;
           const ny = dy / d;
           const nz = dz / d;
           const overlap = (minDist - d) * 0.5;
-          a.mesh.position.x -= nx * overlap;
-          a.mesh.position.y -= ny * overlap;
-          a.mesh.position.z -= nz * overlap;
-          b.mesh.position.x += nx * overlap;
-          b.mesh.position.y += ny * overlap;
-          b.mesh.position.z += nz * overlap;
+
+          pa.x -= nx * overlap;
+          pa.y -= ny * overlap;
+          pa.z -= nz * overlap;
+          pb.x += nx * overlap;
+          pb.y += ny * overlap;
+          pb.z += nz * overlap;
+
+          if (!applyImpulse) continue;
 
           const rvx = b.vel.x - a.vel.x;
           const rvy = b.vel.y - a.vel.y;
           const rvz = b.vel.z - a.vel.z;
           const velAlongNormal = rvx * nx + rvy * ny + rvz * nz;
+
           if (velAlongNormal < 0) {
-            const jImp = -0.85 * velAlongNormal;
-            a.vel.x -= jImp * nx;
-            a.vel.y -= jImp * ny;
-            a.vel.z -= jImp * nz;
-            b.vel.x += jImp * nx;
-            b.vel.y += jImp * ny;
-            b.vel.z += jImp * nz;
+            const e = -velAlongNormal < 0.30 ? 0 : (isResting ? 0.22 : 0.72);
+            const jn = -(1 + e) * velAlongNormal * 0.5;
+
+            a.vel.x -= jn * nx;
+            a.vel.y -= jn * ny;
+            a.vel.z -= jn * nz;
+            b.vel.x += jn * nx;
+            b.vel.y += jn * ny;
+            b.vel.z += jn * nz;
+
+            // Tangential friction & spin exchange between spheres
+            const rx = BALL_R * nx;
+            const ry = BALL_R * ny;
+            const rz = BALL_R * nz;
+            const wa = a.angVel;
+            const wb = b.angVel;
+
+            const vcx = (b.vel.x - (wb.y * rz - wb.z * ry)) - (a.vel.x + (wa.y * rz - wa.z * ry));
+            const vcy = (b.vel.y - (wb.z * rx - wb.x * rz)) - (a.vel.y + (wa.z * rx - wa.x * rz));
+            const vcz = (b.vel.z - (wb.x * ry - wb.y * rx)) - (a.vel.z + (wa.x * ry - wa.y * rx));
+
+            const vcn = vcx * nx + vcy * ny + vcz * nz;
+            const vtx = vcx - vcn * nx;
+            const vty = vcy - vcn * ny;
+            const vtz = vcz - vcn * nz;
+            const vtLen = Math.hypot(vtx, vty, vtz);
+
+            if (vtLen > 1e-4) {
+              const tx = vtx / vtLen;
+              const ty = vty / vtLen;
+              const tz = vtz / vtLen;
+              const mu = 0.22;
+              const jt = Math.min(mu * jn, (1 / 7) * vtLen);
+
+              a.vel.x += jt * tx;
+              a.vel.y += jt * ty;
+              a.vel.z += jt * tz;
+              b.vel.x -= jt * tx;
+              b.vel.y -= jt * ty;
+              b.vel.z -= jt * tz;
+
+              const factor = (2.5 / BALL_R) * jt;
+              const dwx = factor * (ny * tz - nz * ty);
+              const dwy = factor * (nz * tx - nx * tz);
+              const dwz = factor * (nx * ty - ny * tx);
+              wa.x += dwx; wa.y += dwy; wa.z += dwz;
+              wb.x += dwx; wb.y += dwy; wb.z += dwz;
+            }
           }
         }
       }
     }
   }
 
-  function stepPhysics(dt, now) {
-    tumblers.forEach((t) => {
-      // Smooth hover tilt
-      t.rootGroup.rotation.x += (t.targetTiltX - t.rootGroup.rotation.x) * 0.1;
-      t.rootGroup.rotation.y += (t.targetTiltY - t.rootGroup.rotation.y) * 0.1;
+  function applyAerodynamicForces(b, airPower, dt) {
+    const p = b.mesh.position;
+    const maxR = CHAMBER_R - BALL_R;
+    const rXZ = Math.hypot(p.x, p.z);
+    const rNorm = Math.min(1, rXZ / maxR);
+    const yNorm = Math.min(1, Math.max(0, (p.y + HALF_H + CHAMBER_R) / (CHAMBER_H + 2 * CHAMBER_R)));
 
-      const chamberBalls = [];
-      t.balls.forEach((b) => {
-        if (b.anim) {
-          const elapsed = now - b.anim.startTime;
-          if (elapsed >= 0) {
-            const progress = Math.min(1, elapsed / b.anim.duration);
-            b.anim.update(progress, b);
-            if (progress >= 1) {
-              const onDone = b.anim.onDone;
-              b.anim = null;
-              if (onDone) onDone();
-            }
+    // 1. Central upward air jet (strongest near bottom center)
+    const centerFactor = Math.exp(-rNorm * rNorm * 2.6);
+    const heightFactor = 1.15 - 0.52 * yNorm;
+    const lift = 39.0 * airPower * centerFactor * heightFactor;
+    b.vel.y += lift * dt;
+
+    // 2. Toroidal convection: inward suction at bottom bowl, outward spread at upper dome
+    if (rXZ > 0.02) {
+      const invR = 1 / rXZ;
+      const radX = p.x * invR;
+      const radZ = p.z * invR;
+
+      if (yNorm < 0.36) {
+        const intake = 10.5 * airPower * (1 - yNorm / 0.36);
+        b.vel.x -= radX * intake * dt;
+        b.vel.z -= radZ * intake * dt;
+      } else if (yNorm > 0.60) {
+        const outflow = 13.0 * airPower * ((yNorm - 0.60) / 0.40);
+        b.vel.x += radX * outflow * dt;
+        b.vel.z += radZ * outflow * dt;
+      }
+
+      // 3. Swirl vortex around Y axis
+      const swirl = 8.0 * airPower * (0.35 + 0.65 * rNorm);
+      b.vel.x += -radZ * swirl * dt;
+      b.vel.z += radX * swirl * dt;
+    }
+
+    // 4. Smooth per-ball turbulent gusts (continuous sine waves, no white-noise jitter)
+    const f = b.noiseFreq;
+    const turb = 8.5 * airPower;
+    b.vel.x += Math.sin(simTime * f + b.noisePhaseX) * turb * dt;
+    b.vel.y += Math.sin(simTime * (f * 1.17) + b.noisePhaseY) * (turb * 0.85) * dt;
+    b.vel.z += Math.cos(simTime * (f * 0.91) + b.noisePhaseZ) * turb * dt;
+
+    // Gentle aerodynamic torque so airborne balls tumble naturally
+    b.angVel.x += Math.cos(simTime * (f * 0.8) + b.noisePhaseZ) * 4.5 * airPower * dt;
+    b.angVel.y += Math.sin(simTime * (f * 0.7) + b.noisePhaseX) * 4.5 * airPower * dt;
+    b.angVel.z += Math.sin(simTime * (f * 0.9) + b.noisePhaseY) * 4.5 * airPower * dt;
+  }
+
+  function stepFeedingBalls(t, dt) {
+    const geo = getSharedGeometries();
+    const totalLen = geo.feedVertLen + geo.feedCurveLen;
+    let prevFeedS = Infinity;
+    let prevFeedV = Infinity;
+
+    for (let i = 0; i < t.balls.length; i++) {
+      const b = t.balls[i];
+      if (b.mode !== 'feeding' || !b.feed) continue;
+
+      const f = b.feed;
+      if (f.delay > 0) {
+        f.delay -= dt;
+        prevFeedS = f.s;
+        prevFeedV = 0;
+        continue;
+      }
+
+      sampleFeedPath(f.s, _v1, _v2);
+      // Gravity along path tangent + gentle feed push through the horizontal elbow
+      const accel = Math.max(0, -GRAVITY * (-_v2.y)) + 4.2;
+      f.v = Math.min(5.6, f.v + accel * dt);
+      let nextS = f.s + f.v * dt;
+
+      // Prevent following ball from overtaking or overlapping the ball ahead
+      const maxS = prevFeedS - BALL_R * 2.02;
+      if (nextS > maxS) {
+        nextS = Math.max(f.s, maxS);
+        f.v = Math.min(f.v, prevFeedV);
+      }
+
+      const ds = nextS - f.s;
+      f.s = nextS;
+
+      if (f.s >= totalLen) {
+        // Transition seamlessly into real 3D chamber physics
+        sampleFeedPath(totalLen, _v1, _v2);
+        b.mesh.position.copy(_v1);
+        b.vel.set(
+          Math.max(1.2, _v2.x * f.v * 0.72),
+          _v2.y * f.v * 0.5 - 0.3,
+          (Math.random() - 0.5) * 0.75
+        );
+        b.angVel.set(0, 0, -f.v / BALL_R);
+        b.mode = 'chamber';
+        const onEntered = f.onEntered;
+        b.feed = null;
+        if (onEntered) onEntered();
+      } else {
+        sampleFeedPath(f.s, _v1, _v2);
+        b.mesh.position.copy(_v1);
+        // Accurate rolling rotation proportional to arc distance ds / BALL_R
+        if (ds > 1e-5) {
+          _axis.crossVectors(_v2, _zNeg);
+          if (_axis.lengthSq() > 1e-5) {
+            _axis.normalize();
+            _q1.setFromAxisAngle(_axis, ds / BALL_R);
+            b.mesh.quaternion.premultiply(_q1);
+            b.mesh.quaternion.normalize();
           }
-          return;
+        }
+        prevFeedS = f.s;
+        prevFeedV = f.v;
+      }
+    }
+  }
+
+  function stepRevealBall(t, b, chamberBalls, dt) {
+    const r = b.reveal;
+    if (!r) return;
+
+    if (r.delay > 0) {
+      r.delay -= dt;
+      // While waiting for stagger delay, keep behaving like a normal chamber ball
+      chamberBalls.push(b);
+      b.vel.y += GRAVITY * dt;
+      if (t.airPower > 0.01) applyAerodynamicForces(b, t.airPower, dt);
+      b.vel.multiplyScalar(Math.exp(-0.85 * dt));
+      b.angVel.multiplyScalar(Math.exp(-0.6 * dt));
+      if (b.vel.lengthSq() > MAX_SPEED * MAX_SPEED) b.vel.setLength(MAX_SPEED);
+      b.mesh.position.addScaledVector(b.vel, dt);
+      integrateRotation(b.mesh, b.angVel, dt);
+      return;
+    }
+
+    r.elapsed += dt;
+    const p = b.mesh.position;
+
+    if (r.stage === 'capture') {
+      // Suction pull toward top dome inlet while parting nearby balls
+      _v1.set(0, INLET_Y, 0).sub(p);
+      const dist = _v1.length();
+
+      const stiffness = 42.0;
+      const damping = 9.5;
+      b.vel.x += (_v1.x * stiffness - b.vel.x * damping) * dt;
+      b.vel.y += (_v1.y * stiffness - b.vel.y * damping) * dt;
+      b.vel.z += (_v1.z * stiffness - b.vel.z * damping) * dt;
+      p.addScaledVector(b.vel, dt);
+
+      // Push other chamber balls gently out of the way so the winning ball doesn't clip through them
+      const minDist = BALL_R * 2.02;
+      for (let i = 0; i < chamberBalls.length; i++) {
+        const other = chamberBalls[i];
+        if (other === b) continue;
+        _v2.subVectors(other.mesh.position, p);
+        const d = _v2.length();
+        if (d < minDist && d > 1e-4) {
+          _v2.divideScalar(d);
+          const push = minDist - d;
+          other.mesh.position.addScaledVector(_v2, push);
+          other.vel.addScaledVector(_v2, 2.2);
+        }
+      }
+
+      // Gently start orienting number toward +Z
+      b.mesh.quaternion.slerp(_identityQuat, 1 - Math.exp(-5.0 * dt));
+
+      if (dist < 0.09 || r.elapsed > 0.55) {
+        r.stage = 'ascent';
+        r.stageTime = 0;
+        r.startPos.copy(p);
+        r.startQuat.copy(b.mesh.quaternion);
+        b.vel.set(0, 0, 0);
+        b.angVel.set(0, 0, 0);
+        // Turn off this tumbler's fan now that the ball has entered the top tube
+        t.targetAirPower = 0;
+      }
+    } else if (r.stage === 'ascent') {
+      r.stageTime += dt;
+      const duration = 0.46;
+      const u = Math.min(1, r.stageTime / duration);
+      // Smooth ease-out curve along the tube center
+      const ease = 1 - Math.pow(1 - u, 2.4);
+      const xEase = Math.min(1, u * 2.5);
+      p.x = r.startPos.x * (1 - xEase);
+      p.z = r.startPos.z * (1 - xEase);
+      p.y = r.startPos.y + (CUP_REST_Y - r.startPos.y) * ease;
+
+      b.mesh.quaternion.slerpQuaternions(r.startQuat, _identityQuat, ease);
+
+      if (u >= 1) {
+        r.stage = 'bounce';
+        r.stageTime = 0;
+        p.set(0, CUP_REST_Y, 0);
+        b.mesh.quaternion.copy(_identityQuat);
+      }
+    } else if (r.stage === 'bounce') {
+      r.stageTime += dt;
+      const duration = 0.34;
+      const tBounce = r.stageTime;
+      // Elastic pop & settle onto cup seat
+      const offset = 0.085 * Math.exp(-9.0 * tBounce) * Math.sin(19.0 * tBounce);
+      p.set(0, CUP_REST_Y + Math.max(-0.015, offset), 0);
+      b.mesh.quaternion.copy(_identityQuat);
+
+      if (tBounce >= duration) {
+        p.set(0, CUP_REST_Y, 0);
+        b.mode = 'cup';
+        const onDone = r.onDone;
+        b.reveal = null;
+        if (onDone) onDone();
+      }
+    }
+  }
+
+  function stepFixedPhysics(dt) {
+    simTime += dt;
+
+    tumblers.forEach((t) => {
+      // Smooth fan airPower ramp
+      if (t.airPower < t.targetAirPower) {
+        t.airPower = Math.min(t.targetAirPower, t.airPower + 2.4 * dt);
+      } else if (t.airPower > t.targetAirPower) {
+        t.airPower = Math.max(t.targetAirPower, t.airPower - 1.35 * dt);
+      }
+
+      // Micro-vibration of the glass jar when fan is running
+      if (t.airPower > 0.01) {
+        const amp = t.airPower * 0.0075;
+        t.jarGroup.position.x = Math.sin(simTime * 58 + t.shakePhase) * amp;
+        t.jarGroup.position.y = Math.cos(simTime * 67 + t.shakePhase) * amp * 0.7;
+      } else {
+        t.jarGroup.position.set(0, 0, 0);
+      }
+
+      // 1. Update side-tube feeding balls
+      stepFeedingBalls(t, dt);
+
+      const isResting = t.airPower < 0.02;
+      const chamberBalls = [];
+      const revealingBalls = [];
+
+      // 2. Integrate chamber & dropping balls
+      for (let i = 0; i < t.balls.length; i++) {
+        const b = t.balls[i];
+
+        if (b.mode === 'dropping') {
+          b.vel.y += GRAVITY * dt;
+          b.mesh.position.y += b.vel.y * dt;
+          b.mesh.position.x *= Math.exp(-12 * dt);
+          b.mesh.position.z *= Math.exp(-12 * dt);
+          integrateRotation(b.mesh, b.angVel, dt);
+
+          // Once below dome apex, enter real chamber physics
+          if (b.mesh.position.y <= INLET_Y) {
+            b.mode = 'chamber';
+            b.vel.x = (Math.random() - 0.5) * 0.65;
+            b.vel.z = (Math.random() - 0.5) * 0.65;
+            const onDone = b.dropDone;
+            b.dropDone = null;
+            if (onDone) onDone();
+            chamberBalls.push(b);
+          }
+          continue;
+        }
+
+        if (b.mode === 'revealing') {
+          revealingBalls.push(b);
+          continue;
         }
 
         if (b.mode === 'chamber') {
           chamberBalls.push(b);
-          if (t.spinning) {
-            // Upward air-jet from bottom center + vortex swirl
-            const p = b.mesh.position;
-            const rXZ = Math.hypot(p.x, p.z);
-            const centerBoost = Math.max(0, 1 - rXZ / (CHAMBER_R * 0.9));
-            b.vel.y += (-5.5 + 14.5 * centerBoost + (Math.random() - 0.35) * 14) * dt;
-            // Swirl
-            b.vel.x += (-p.z * 5.2 + (Math.random() - 0.5) * 13) * dt;
-            b.vel.z += (p.x * 5.2 + (Math.random() - 0.5) * 13) * dt;
-            b.vel.multiplyScalar(0.988);
 
-            // Clamp max speed
-            if (b.vel.length() > 7.5) b.vel.setLength(7.5);
+          // Gravity
+          b.vel.y += GRAVITY * dt;
 
-            b.mesh.position.addScaledVector(b.vel, dt);
-            b.mesh.rotation.x += b.angVel.x * dt;
-            b.mesh.rotation.y += b.angVel.y * dt;
-            b.mesh.rotation.z += b.angVel.z * dt;
-            constrainToChamber(b);
-          } else {
-            // Settle gently under gravity
-            b.vel.y -= 14.0 * dt;
-            b.vel.multiplyScalar(0.90);
-            b.mesh.position.addScaledVector(b.vel, dt);
-            b.mesh.rotation.x += b.angVel.x * dt * 0.3;
-            b.mesh.rotation.y += b.angVel.y * dt * 0.3;
-            b.angVel.multiplyScalar(0.92);
-            constrainToChamber(b);
+          // Aerodynamic air-jet & convection when fan is active
+          if (t.airPower > 0.01) {
+            applyAerodynamicForces(b, t.airPower, dt);
           }
-        }
-      });
 
-      if (chamberBalls.length > 1) {
-        resolveBallCollisions(chamberBalls);
-        chamberBalls.forEach(constrainToChamber);
+          // FPS-independent drag
+          const linDrag = isResting ? 1.85 : 0.85;
+          const angDrag = isResting ? 2.6 : 0.65;
+          b.vel.multiplyScalar(Math.exp(-linDrag * dt));
+          b.angVel.multiplyScalar(Math.exp(-angDrag * dt));
+
+          // Speed clamps
+          if (b.vel.lengthSq() > MAX_SPEED * MAX_SPEED) {
+            b.vel.setLength(MAX_SPEED);
+          }
+          if (b.angVel.lengthSq() > MAX_ANG_SPEED * MAX_ANG_SPEED) {
+            b.angVel.setLength(MAX_ANG_SPEED);
+          }
+
+          // Micro-sleep damping when calm
+          if (isResting) {
+            if (b.vel.lengthSq() < 0.0025) b.vel.multiplyScalar(Math.exp(-14 * dt));
+            if (b.angVel.lengthSq() < 0.01) b.angVel.multiplyScalar(Math.exp(-14 * dt));
+          }
+
+          b.mesh.position.addScaledVector(b.vel, dt);
+          integrateRotation(b.mesh, b.angVel, dt);
+        }
+      }
+
+      // 3. Update revealing balls (after chamberBalls list is populated)
+      for (let i = 0; i < revealingBalls.length; i++) {
+        stepRevealBall(t, revealingBalls[i], chamberBalls, dt);
+      }
+
+      // 4. Multi-iteration constraint & collision solver
+      for (let iter = 0; iter < SOLVER_ITERS; iter++) {
+        const applyImpulse = iter === 0;
+        if (chamberBalls.length > 1) {
+          resolveBallCollisions(chamberBalls, isResting, applyImpulse);
+        }
+        for (let i = 0; i < chamberBalls.length; i++) {
+          constrainToChamber(chamberBalls[i], dt, isResting);
+        }
       }
     });
   }
 
   function renderFrame(now) {
     animFrameId = requestAnimationFrame(renderFrame);
-    const dt = Math.min(0.033, Math.max(0.004, (now - lastTime) / 1000));
+    const frameDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
 
-    stepPhysics(dt, now);
+    // Smooth FPS-independent hover tilt
+    const tiltAlpha = 1 - Math.exp(-8.5 * frameDt);
+    for (let i = 0; i < tumblers.length; i++) {
+      const t = tumblers[i];
+      t.rootGroup.rotation.x += (t.targetTiltX - t.rootGroup.rotation.x) * tiltAlpha;
+      t.rootGroup.rotation.y += (t.targetTiltY - t.rootGroup.rotation.y) * tiltAlpha;
+    }
+
+    // Fixed-timestep physics loop
+    physicsAccumulator += frameDt;
+    let steps = 0;
+    while (physicsAccumulator >= FIXED_DT && steps < MAX_SUBSTEPS) {
+      stepFixedPhysics(FIXED_DT);
+      physicsAccumulator -= FIXED_DT;
+      steps++;
+    }
+    if (steps === MAX_SUBSTEPS && physicsAccumulator > FIXED_DT) {
+      physicsAccumulator = 0;
+    }
 
     if (!renderer || tumblers.length === 0) return;
 
@@ -615,7 +1074,8 @@
 
     const w = Math.round(cRect.width);
     const h = Math.round(cRect.height);
-    if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) {
+    const pr = renderer.getPixelRatio();
+    if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) {
       renderer.setSize(w, h, false);
     }
 
@@ -660,6 +1120,9 @@
     rebuild(numTumblers, boSoPerTumbler, ballColors, isInitial, winningDigits) {
       if (typeof THREE === 'undefined') return;
       ensureRenderer();
+
+      // Dispose previous tumbler materials to avoid WebGL memory leaks
+      tumblers.forEach(disposeTumbler);
       tumblers.length = 0;
 
       for (let i = 0; i < numTumblers; i++) {
@@ -680,47 +1143,24 @@
     animateBallsIntoBottle() {
       return new Promise((resolve) => {
         if (tumblers.length === 0) return resolve();
-        const geo = getSharedGeometries();
-        const curve = geo.elbowCurve;
-        const now = performance.now();
         let pending = 0;
 
         tumblers.forEach((t) => {
           t.balls.forEach((b, idx) => {
             if (b.mode !== 'side') return;
             pending++;
-            const startY = b.mesh.position.y;
-            const targetPos = getRestingChamberPos(idx, t.count);
-            const delay = idx * 80;
-            const duration = 680;
-
-            b.anim = {
-              startTime: now + delay,
-              duration,
-              update(p) {
-                if (p < 0.35) {
-                  // Drop down vertical side tube
-                  const u = p / 0.35;
-                  const ease = u * u;
-                  b.mesh.position.set(SIDE_TUBE_X, startY + (SIDE_TUBE_BOTTOM - startY) * ease, 0);
-                } else if (p < 0.72) {
-                  // Follow 90-degree curved elbow into chamber
-                  const u = (p - 0.35) / 0.37;
-                  curve.getPoint(u, b.mesh.position);
-                  b.mesh.rotation.z -= 0.14;
-                } else {
-                  // Settle into bottom bowl
-                  const u = (p - 0.72) / 0.28;
-                  const ease = 1 - Math.pow(1 - u, 2);
-                  const entry = curve.getPoint(1);
-                  b.mesh.position.lerpVectors(entry, targetPos, ease);
-                }
-              },
-              onDone() {
-                b.mode = 'chamber';
-                b.vel.set((Math.random() - 0.5) * 1.5, 0.8, (Math.random() - 0.5) * 1.5);
+            const startS = Math.max(0, SIDE_TUBE_TOP - b.mesh.position.y);
+            b.mode = 'feeding';
+            b.feed = {
+              s: startS,
+              v: 0,
+              delay: idx * 0.035,
+              onEntered() {
                 pending--;
-                if (pending <= 0) resolve();
+                if (pending <= 0) {
+                  // Brief settle so the final ball splashes into the bowl before air-jet ramps up
+                  setTimeout(resolve, 260);
+                }
               },
             };
           });
@@ -732,87 +1172,68 @@
 
     startSpin() {
       tumblers.forEach((t) => {
-        t.spinning = true;
+        t.targetAirPower = 1.0;
         t.balls.forEach((b) => {
-          b.mode = 'chamber';
-          b.vel.set((Math.random() - 0.5) * 4, 3 + Math.random() * 4, (Math.random() - 0.5) * 4);
-          b.angVel.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+          if (b.mode === 'chamber') {
+            // Subtle initial air puff from bottom (main lift comes smoothly from airPower ramp)
+            b.vel.y += 1.2 + Math.random() * 1.4;
+            b.vel.x += (Math.random() - 0.5) * 1.2;
+            b.vel.z += (Math.random() - 0.5) * 1.2;
+          }
         });
       });
     },
 
     stopSpin() {
       tumblers.forEach((t) => {
-        t.spinning = false;
+        t.targetAirPower = 0;
       });
     },
 
-    revealNumber(index, num) {
-      const t = tumblers[index];
-      if (!t) return;
-      const winBall = t.balls.find((b) => b.num === num);
-      if (!winBall) return;
+    revealNumber(index, num, delayMs = 0) {
+      return new Promise((resolve) => {
+        const t = tumblers[index];
+        if (!t) return resolve();
+        const winBall = t.balls.find((b) => b.num === num);
+        if (!winBall) return resolve();
 
-      const startPos = winBall.mesh.position.clone();
-      const startQuat = winBall.mesh.quaternion.clone();
-      const targetQuat = new THREE.Quaternion(); // Faces +Z cleanly
-      const midPos = new THREE.Vector3(0, HALF_H + 0.15, 0);
-      const endPos = new THREE.Vector3(0, CUP_REST_Y, 0);
-      const now = performance.now();
+        // Keep gentle airflow active while capturing the winning ball; fan turns off once ball enters top tube
+        t.targetAirPower = Math.max(t.airPower, 0.55);
 
-      winBall.mode = 'cup';
-      winBall.vel.set(0, 0, 0);
-      winBall.angVel.set(0, 0, 0);
+        winBall.mode = 'revealing';
+        winBall.reveal = {
+          delay: delayMs / 1000,
+          elapsed: 0,
+          stage: 'capture',
+          stageTime: 0,
+          startPos: new THREE.Vector3(),
+          startQuat: new THREE.Quaternion(),
+          onDone: resolve,
+        };
+      });
+    },
 
-      winBall.anim = {
-        startTime: now,
-        duration: 750,
-        update(p) {
-          if (p < 0.45) {
-            const u = 1 - Math.pow(1 - p / 0.45, 2);
-            winBall.mesh.position.lerpVectors(startPos, midPos, u);
-            THREE.Quaternion.slerp(startQuat, targetQuat, winBall.mesh.quaternion, u);
-          } else {
-            const u = 1 - Math.pow(1 - (p - 0.45) / 0.55, 2);
-            winBall.mesh.position.lerpVectors(midPos, endPos, u);
-            winBall.mesh.quaternion.copy(targetQuat);
-          }
-        },
-        onDone() {
-          winBall.mesh.position.copy(endPos);
-          winBall.mesh.rotation.set(0, 0, 0);
-        },
-      };
+    revealNumbers(digits, staggerMs = 190) {
+      const promises = digits.map((d, i) => this.revealNumber(i, d, i * staggerMs));
+      return Promise.all(promises);
     },
 
     dropCupBallsToChamber() {
       return new Promise((resolve) => {
-        const now = performance.now();
         let pending = 0;
 
         tumblers.forEach((t) => {
           t.balls.forEach((b) => {
             if (b.mode !== 'cup') return;
             pending++;
-            const startPos = b.mesh.position.clone();
-            const endPos = new THREE.Vector3(
-              (Math.random() - 0.5) * 0.35,
-              -HALF_H - 0.35,
-              (Math.random() - 0.5) * 0.35
-            );
-            b.anim = {
-              startTime: now,
-              duration: 420,
-              update(p) {
-                const ease = p * p;
-                b.mesh.position.lerpVectors(startPos, endPos, ease);
-              },
-              onDone() {
-                b.mode = 'chamber';
-                b.vel.set((Math.random() - 0.5) * 1.2, -1.0, (Math.random() - 0.5) * 1.2);
-                pending--;
-                if (pending <= 0) resolve();
-              },
+            b.mode = 'dropping';
+            b.vel.set(0, -0.5, 0);
+            b.angVel.set((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+            b.dropDone = () => {
+              pending--;
+              if (pending <= 0) {
+                setTimeout(resolve, 140);
+              }
             };
           });
         });
