@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="Bảng điểm trực tiếp: nhiều đội, bảng xếp hạng có hiệu ứng, hoàn tác và chọn đội hiển thị theo từng vòng.">
 <meta name="twitter:image" content="https://imthaivu.github.io/golden-bell-scoreboard/preview.png">
 <meta name="theme-color" content="#12307a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏆%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="../../img/icons/scoreboard.svg">
 <style>
   :root {
     --bg:#f5f5f7; --bg-elev:#ffffff; --bg-card:#f0f1f5; --topbar-bg:rgba(255,255,255,.86);
@@ -171,6 +171,7 @@
 <div class="wrap">
   <div class="top">
     <a href="../../index.html" class="pill" style="text-decoration:none;display:inline-flex;align-items:center;" title="Quay lại" onclick="if(teams.some(t=>t.score!==0)) return confirm('Bảng điểm đang có dữ liệu. Bạn có chắc muốn thoát?');">←</a>
+    <img src="../../img/icons/scoreboard.svg" alt="" style="width:30px;height:30px;border-radius:7px;display:block;flex-shrink:0;">
     <h1>BẢNG ĐIỂM</h1>
     <div class="toolbar">
       <input id="newName" placeholder="Tên đội mới..." maxlength="20">
@@ -185,7 +186,7 @@
   <div class="main">
     <div class="teams" id="teams"></div>
     <aside class="side">
-      <h2><span class="tr">🏆</span> Xếp hạng</h2>
+      <h2><img src="../../img/icons/scoreboard.svg" alt="" style="width:22px;height:22px;border-radius:5px;vertical-align:middle;"> Xếp hạng</h2>
       <div id="rank"></div>
       <div class="sounds">
         <button class="pill" data-snd="open">🔊 Opening</button>

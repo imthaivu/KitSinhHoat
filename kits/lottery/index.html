@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);document.documentElement.dataset.theme=localStorage.getItem('kitsinhhoat_theme')||'light';</script>
   <title>Xổ Số</title>
+  <link rel="icon" type="image/svg+xml" href="../../img/icons/lottery.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
 
@@ -15,6 +16,7 @@
       <a href="../../index.html"
         class="kit-back-btn"
         title="Quay lại" onclick="var sb=document.getElementById('stopBtn');if(sb&&!sb.disabled)return confirm('Đang quay số! Bạn có chắc muốn thoát?');var h=localStorage.getItem('bacHalott_drawHistory');if(h&&h!=='[]')return confirm('Đã có kết quả quay số. Bạn có chắc muốn thoát?');">←</a>
+      <img src="../../img/icons/lottery.svg" alt="" style="width:28px;height:28px;border-radius:7px;display:block;flex-shrink:0;">
       <h1>Xổ Số</h1>
     </div>
     <div id="resultDisplay" class="result-display hidden">

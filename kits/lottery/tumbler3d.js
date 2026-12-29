@@ -6,14 +6,14 @@
   const CHAMBER_R = 0.92;
   const CHAMBER_H = 1.45;
   const HALF_H = CHAMBER_H / 2; // 0.725
-  const BALL_R = 0.165;
-  const SIDE_TUBE_X = -1.28;
-  const SIDE_TUBE_R = 0.185;
-  const SIDE_TUBE_TOP = HALF_H + 2.41;
+  const BALL_R = 0.20;
+  const SIDE_TUBE_X = -1.32;
+  const SIDE_TUBE_R = 0.225;
+  const SIDE_TUBE_TOP = HALF_H + 3.00;
   const SIDE_TUBE_BOTTOM = -HALF_H + 0.40;
-  const TOP_TUBE_R = 0.22;
+  const TOP_TUBE_R = 0.25;
   const TOP_COLLAR_Y = HALF_H + CHAMBER_R + 0.50; // ~2.145
-  const CUP_REST_Y = TOP_COLLAR_Y + 0.17; // ~2.315
+  const CUP_REST_Y = TOP_COLLAR_Y + 0.205; // ~2.35
 
   let renderer = null;
   let canvas = null;
@@ -36,11 +36,11 @@
     sharedGeo.flangeLip = new THREE.CylinderGeometry(CHAMBER_R + 0.09, CHAMBER_R + 0.09, 0.05, 48, 1, true);
     sharedGeo.topTube = new THREE.CylinderGeometry(TOP_TUBE_R, TOP_TUBE_R, 1.48, 32, 1, true);
     sharedGeo.topCollar = new THREE.CylinderGeometry(0.37, 0.37, 0.06, 36);
-    sharedGeo.topCup = new THREE.CylinderGeometry(0.23, 0.30, 0.34, 32, 1, true);
-    sharedGeo.topCupRim = new THREE.TorusGeometry(0.23, 0.022, 12, 32);
+    sharedGeo.topCup = new THREE.CylinderGeometry(0.275, 0.335, 0.38, 32, 1, true);
+    sharedGeo.topCupRim = new THREE.TorusGeometry(0.275, 0.024, 12, 32);
     sharedGeo.sideTube = new THREE.CylinderGeometry(SIDE_TUBE_R, SIDE_TUBE_R, SIDE_TUBE_TOP - SIDE_TUBE_BOTTOM, 32, 1, true);
-    sharedGeo.sideTubeRim = new THREE.TorusGeometry(SIDE_TUBE_R, 0.022, 12, 32);
-    sharedGeo.sideCollar = new THREE.BoxGeometry(0.52, 0.06, 0.44);
+    sharedGeo.sideTubeRim = new THREE.TorusGeometry(SIDE_TUBE_R, 0.024, 12, 32);
+    sharedGeo.sideCollar = new THREE.BoxGeometry(0.58, 0.06, 0.50);
 
     const elbowCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(SIDE_TUBE_X, SIDE_TUBE_BOTTOM, 0),
@@ -49,7 +49,7 @@
       new THREE.Vector3(-CHAMBER_R + 0.04, -HALF_H - 0.02, 0),
     ]);
     sharedGeo.elbowCurve = elbowCurve;
-    sharedGeo.sideElbow = new THREE.TubeGeometry(elbowCurve, 20, 0.145, 20, false);
+    sharedGeo.sideElbow = new THREE.TubeGeometry(elbowCurve, 20, 0.195, 20, false);
 
     // Leg strut geometry
     sharedGeo.legStrut = new THREE.CylinderGeometry(0.038, 0.052, 1.15, 12);
@@ -343,8 +343,8 @@
   }
 
   function getSideTubeStackY(index, count) {
-    const spacing = BALL_R * 2.08;
-    const minY = SIDE_TUBE_BOTTOM + BALL_R + 0.04;
+    const spacing = BALL_R * 2.01;
+    const minY = SIDE_TUBE_BOTTOM + BALL_R + 0.02;
     return minY + index * spacing;
   }
 
@@ -361,9 +361,9 @@
     const scene = new THREE.Scene();
     scene.environment = envMap;
 
-    const camera = new THREE.PerspectiveCamera(36, 140 / 245, 0.1, 50);
-    camera.position.set(0.18, 0.95, 11.6);
-    camera.lookAt(-0.08, 0.85, 0);
+    const camera = new THREE.PerspectiveCamera(36, 202 / 338, 0.1, 50);
+    camera.position.set(0.14, 0.96, 9.3);
+    camera.lookAt(-0.14, 0.94, 0);
 
     // Studio lighting
     const hemi = new THREE.HemisphereLight(0xffffff, 0x6b2830, 0.85);

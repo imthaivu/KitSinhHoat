@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#0f2942"/>
+  <clipPath id="flag-clip">
+    <rect x="7" y="7" width="18" height="18" rx="3"/>
+  </clipPath>
+  <g clip-path="url(#flag-clip)">
+    <polygon points="7,7 25,7 7,25" fill="#ef4444"/>
+    <polygon points="25,7 25,25 7,25" fill="#ffd000"/>
+  </g>
+</svg>
