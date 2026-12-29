@@ -13,6 +13,32 @@
     />
     <script type="module" crossorigin src="./assets/index-EkyQBqIr.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-C-R0t5dX.css">
+    <style>
+      .back-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-main);
+        text-decoration: none;
+        font-size: 18px;
+        line-height: 1;
+        flex-shrink: 0;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .back-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: rgba(255, 255, 255, 0.3);
+      }
+      .back-btn:focus-visible {
+        outline: 2px solid var(--accent-yellow);
+        outline-offset: 2px;
+      }
+    </style>
   </head>
   <body>
     <div id="canvas-container"></div>
@@ -20,6 +46,7 @@
     <!-- Top minimal title & view toggle -->
     <header class="hud-top">
       <div class="brand-badge">
+        <a href="../../index.html" class="back-btn" title="Quay lại" aria-label="Quay lại">←</a>
         <span class="oscar-icon" aria-hidden="true"></span>
         <div>
           <h1>Semaphore 3D</h1>

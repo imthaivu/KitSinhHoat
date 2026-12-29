@@ -5,12 +5,6 @@
         ".read": "auth != null && $roomCode.matches(/^[0-9]{4}$/)",
         ".write": "auth != null && $roomCode.matches(/^[0-9]{4}$/)"
       }
-    },
-    "werewolf_rooms": {
-      "$roomCode": {
-        ".read": "auth != null && $roomCode.matches(/^[0-9]{4}$/)",
-        ".write": "auth != null && $roomCode.matches(/^[0-9]{4}$/)"
-      }
     }
   }
 }
