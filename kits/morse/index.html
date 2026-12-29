@@ -12,14 +12,14 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="stage">
-    <div class="composer">
-      <div class="title-row">
-        <div class="title-left">
-          <a href="../../index.html" class="btn-back" title="Quay lại" aria-label="Quay lại">←</a>
-          <span class="signal-led" id="signal-led" aria-hidden="true"></span>
-          <h1>Morse</h1>
-        </div>
+  <div class="topbar-wrap">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <a href="../../index.html" class="topbar-back" title="Quay lại" aria-label="Quay lại">←</a>
+        <span class="signal-led" id="signal-led" aria-hidden="true"></span>
+        <h1>Morse</h1>
+      </div>
+      <div class="topbar-actions">
         <button type="button" class="btn-practice" id="btn-random" title="Luyện nghe câu mẫu">
           <svg id="practice-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
@@ -28,6 +28,11 @@
           <span id="practice-label">Luyện tập</span>
         </button>
       </div>
+    </header>
+  </div>
+
+  <main class="stage">
+    <div class="composer">
 
       <div class="input-area" id="input-area">
         <textarea
