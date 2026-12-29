@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);</script>
+    <title>Semaphore 3D — Tiếng Việt sang Cờ Semaphore</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-EkyQBqIr.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C-R0t5dX.css">
+  </head>
+  <body>
+    <div id="canvas-container"></div>
+
+    <!-- Top minimal title & view toggle -->
+    <header class="hud-top">
+      <div class="brand-badge">
+        <span class="oscar-icon" aria-hidden="true"></span>
+        <div>
+          <h1>Semaphore 3D</h1>
+          <p>Chuyển tiếng Việt (Telex) sang cờ Semaphore</p>
+        </div>
+      </div>
+
+      <div class="view-toggle" role="group" aria-label="Góc nhìn">
+        <button id="btn-view-front" class="view-btn active" type="button">
+          Trước (Nhận)
+        </button>
+        <button id="btn-view-back" class="view-btn" type="button">
+          Sau (Gửi)
+        </button>
+      </div>
+    </header>
+
+    <!-- Active character floating readout -->
+    <aside id="active-signal-card" class="active-card" aria-live="polite">
+      <div class="active-char-wrap">
+        <span id="active-char" class="active-char">␣</span>
+        <span id="active-orig" class="active-orig"></span>
+      </div>
+      <div class="active-meta">
+        <span id="active-label" class="active-label">Sẵn sàng</span>
+        <span id="active-progress" class="active-progress">0 / 0</span>
+      </div>
+    </aside>
+
+    <!-- Bottom floating control dock -->
+    <footer class="hud-bottom">
+      <div id="sequence-strip" class="sequence-strip" aria-label="Chuỗi ký tự semaphore"></div>
+
+      <div class="controls-row">
+        <div class="input-wrap">
+          <input
+            id="vn-input"
+            type="text"
+            value="Xin chào Việt Nam"
+            placeholder="Nhập văn bản tiếng Việt..."
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="200"
+          />
+          <button id="btn-clear" class="icon-btn" type="button" title="Xóa văn bản" aria-label="Xóa">
+            ✕
+          </button>
+        </div>
+
+        <div class="transport-group">
+          <button id="btn-play" class="primary-btn" type="button">
+            <span id="play-icon">▶</span>
+            <span id="play-text">Phát</span>
+          </button>
+          <button id="btn-restart" class="secondary-btn" type="button" title="Phát lại từ đầu" aria-label="Phát lại">
+            ↺
+          </button>
+          <button id="btn-prev" class="secondary-btn" type="button" title="Ký tự trước" aria-label="Trước">
+            ‹
+          </button>
+          <button id="btn-next" class="secondary-btn" type="button" title="Ký tự sau" aria-label="Sau">
+            ›
+          </button>
+        </div>
+
+        <label class="speed-control">
+          <span>Tốc độ</span>
+          <input id="speed-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+          <span id="speed-value">1.0×</span>
+        </label>
+      </div>
+    </footer>
+
+  </body>
+</html>
