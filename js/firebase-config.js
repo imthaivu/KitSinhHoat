@@ -3,7 +3,7 @@
 // ============================================================
 // Cách 1: Dán trực tiếp firebaseConfig của bạn vào DEFAULT_FIREBASE_CONFIG bên dưới.
 // Cách 2: Mở trang chủ KitSinhHoat -> bấm nút "⚙️ Cài đặt Firebase" -> dán config (lưu vào localStorage).
-// Lưu ý: Chỉ cần bật Authentication (Anonymous), Realtime Database (RTDB) và Cloud Firestore. KHÔNG cần Storage hay Billing!
+// Lưu ý: Chỉ cần bật Authentication (Anonymous) và Realtime Database (RTDB). KHÔNG cần Firestore, Storage hay Billing!
 
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
@@ -27,19 +27,6 @@ import {
   serverTimestamp,
   onDisconnect
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-import {
-  getFirestore,
-  collection,
-  doc,
-  getDocs,
-  addDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  query as fsQuery,
-  orderBy,
-  serverTimestamp as fsServerTimestamp
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const DEFAULT_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDbddYJ74jQd6dpA2Uc9W_ZjhJ6RZSPdUQ",
@@ -91,12 +78,11 @@ export function hasRtdbConfigured() {
 let _app = null;
 let _auth = null;
 let _db = null;
-let _fs = null;
 let _anonPromise = null;
 
 export function initFirebase() {
   const cfg = getSavedFirebaseConfig();
-  if (!cfg) return { app: null, auth: null, rtdb: null, firestore: null, configured: false };
+  if (!cfg) return { app: null, auth: null, rtdb: null, configured: false };
 
   if (!_app) {
     _app = getApps().length ? getApps()[0] : initializeApp(cfg);
@@ -107,10 +93,7 @@ export function initFirebase() {
   if (!_db && cfg.databaseURL) {
     _db = getDatabase(_app);
   }
-  if (!_fs) {
-    _fs = getFirestore(_app);
-  }
-  return { app: _app, auth: _auth, rtdb: _db, firestore: _fs, configured: true };
+  return { app: _app, auth: _auth, rtdb: _db, configured: true };
 }
 
 // Đăng nhập ẩn danh ngầm (không cần user nhập email/mật khẩu) để thỏa mãn Security Rules auth != null
@@ -155,17 +138,4 @@ export const rtdbApi = {
   limitToFirst,
   serverTimestamp,
   onDisconnect
-};
-
-export const firestoreApi = {
-  collection,
-  doc,
-  getDocs,
-  addDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  query: fsQuery,
-  orderBy,
-  serverTimestamp: fsServerTimestamp
 };
