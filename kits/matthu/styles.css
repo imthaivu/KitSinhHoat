@@ -260,6 +260,14 @@ textarea.input {
   margin-bottom: 12px;
 }
 
+.preset-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+
 .preset-btn {
   height: 30px;
   padding: 0 11px;
@@ -357,21 +365,15 @@ textarea.input {
 }
 
 .output-qndt {
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px dashed var(--input-border);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   line-height: 1.45;
 }
 
-.output-qndt-tag {
-  font-weight: 700;
-  color: var(--text-muted);
-  margin-right: 4px;
-}
-
 .output-qndt-text {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--accent);
   word-break: break-word;
   white-space: pre-wrap;
@@ -418,6 +420,43 @@ textarea.input {
   color: var(--primary);
 }
 
+/* 3-Ring Cipher Wheel */
+.wheel-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 12px;
+}
+
+.cipher-wheel {
+  width: min(320px, 82vw);
+  height: min(320px, 82vw);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  display: block;
+}
+
+.cipher-wheel.dragging {
+  cursor: grabbing;
+}
+
+.wheel-ring-group {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 180px 180px;
+}
+
+.cipher-wheel.dragging .wheel-ring-group {
+  transition: none;
+}
+
+.wheel-letter {
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  cursor: pointer;
+}
+
 /* Brute-force list */
 .brute-list {
   display: flex;
@@ -431,7 +470,7 @@ textarea.input {
 
 .brute-row {
   display: grid;
-  grid-template-columns: 72px 1fr auto;
+  grid-template-columns: 72px 1fr;
   gap: 10px;
   align-items: center;
   padding: 7px 11px;
@@ -621,33 +660,6 @@ textarea.input {
 
 .pigpen-word-gap {
   width: 16px;
-}
-
-/* Quick ref grid */
-.ref-alpha {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
-  gap: 6px;
-}
-
-.ref-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 7px 4px;
-  text-align: center;
-}
-
-.ref-box .r-ch {
-  font-size: 0.96rem;
-  font-weight: 800;
-  display: block;
-}
-
-.ref-box .r-num {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  display: block;
 }
 
 /* Toast */

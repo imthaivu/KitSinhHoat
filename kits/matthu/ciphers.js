@@ -289,8 +289,10 @@
       }
       return { preset: 'standard', dotChars: '.', dashChars: '-', label: 'Chuẩn (. và -)' };
     }
+    // Remove trailing sentence punctuation (. ? !) for non-standard Morse detection
+    const core = stripped.replace(/[.?!]+$/g, '') || stripped;
     // 2) Exactly 2 unique symbols (e.g., 1 & 2, A & B, x & o)
-    const uniq = Array.from(new Set(Array.from(stripped)));
+    const uniq = Array.from(new Set(Array.from(core)));
     if (uniq.length === 2) {
       uniq.sort();
       const dot = flipped ? uniq[1] : uniq[0];
@@ -298,7 +300,7 @@
       return { preset: 'custom', dotChars: dot, dashChars: dash, label: `${dot} = . / ${dash} = -` };
     }
     // 3) Multiple digits -> even/odd
-    if (/^[0-9]+$/.test(stripped)) {
+    if (/^[0-9]+$/.test(core)) {
       if (flipped) {
         return { preset: 'oddeven', dotChars: '', dashChars: '', label: 'Số lẻ = . / Số chẵn = -' };
       }

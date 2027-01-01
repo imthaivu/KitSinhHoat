@@ -51,9 +51,8 @@
     cycle: {
       input: '',
       unit: 'char',
-      pattern: 'B1 L1',
-      invert: false,
-      reverseResult: false
+      preset: 'B1 L1', // 'B1 L1' | 'B1 L1 B1' | 'L3 B2 L2 B3' | 'custom'
+      customPattern: ''
     },
     'camranh-t': {
       input: '',
@@ -170,7 +169,7 @@
     }, 1200);
   }
 
-  // --- Theme & Reference Modal ---
+  // --- Theme ---
   const themeBtn = $('#themeToggleBtn');
   const syncThemeIcon = () => {
     themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙';
@@ -182,18 +181,6 @@
     localStorage.setItem('kitsinhhoat_theme', next);
     syncThemeIcon();
   });
-
-  const refModal = $('#refModal');
-  $('#openRefBtn').addEventListener('click', () => refModal.classList.add('open'));
-  $('#closeRefBtn').addEventListener('click', () => refModal.classList.remove('open'));
-  refModal.addEventListener('click', (e) => {
-    if (e.target === refModal) refModal.classList.remove('open');
-  });
-
-  const refAlpha = $('#refAlpha');
-  refAlpha.innerHTML = C.ALPHABET.split('').map((ch, i) =>
-    `<div class="ref-box"><span class="r-ch">${ch}</span><span class="r-num">${i + 1}</span></div>`
-  ).join('');
 
   // --- Navigation ---
   function renderNav() {
@@ -239,8 +226,7 @@
         </div>
         <div class="output-text mono" id="${idPrefix}Raw"></div>
         ${showQndt ? `
-        <div class="output-qndt hidden" id="${idPrefix}QndtWrap" title="Chạm để sao chép bản QNDT">
-          <span class="output-qndt-tag">QNDT:</span>
+        <div class="output-qndt hidden" id="${idPrefix}QndtWrap" title="Chạm để sao chép bản tiếng Việt">
           <span class="output-qndt-text" id="${idPrefix}QndtText"></span>
         </div>` : ''}
       </div>
@@ -285,14 +271,15 @@
       rawEl.textContent = state.lastOutput || 'Chưa có kết quả';
       rawEl.classList.toggle('empty', !state.lastOutput);
     }
-    if (showQndt) {
-      const qWrap = $(`#${idPrefix}QndtWrap`, container);
-      const qEl = $(`#${idPrefix}QndtText`, container);
-      if (state.lastOutput) {
+    const qWrap = $(`#${idPrefix}QndtWrap`, container);
+    const qEl = $(`#${idPrefix}QndtText`, container);
+    if (qWrap && qEl) {
+      if (showQndt && state.lastOutput) {
         qWrap.classList.remove('hidden');
         qEl.textContent = C.decodeQNDT(state.lastOutput);
       } else {
         qWrap.classList.add('hidden');
+        qEl.textContent = '';
       }
     }
   }
@@ -350,24 +337,19 @@
         <label>Bản tin</label>
         <textarea class="input mono" id="cyInput" placeholder="Nhập chuỗi hoặc câu...">${esc(s.input)}</textarea>
       </div>
-      <div class="preset-row">
-        <button type="button" class="preset-btn" data-pat="B1 L1">B1 L1</button>
-        <button type="button" class="preset-btn" data-pat="L1 B1">L1 B1</button>
-        <button type="button" class="preset-btn" data-pat="B1 L1 B1">B1 L1 B1</button>
-        <button type="button" class="preset-btn" data-pat="L3 B2 L2 B3">L3 B2 L2 B3</button>
-        <button type="button" class="preset-btn" data-pat="B2 L1">B2 L1</button>
-      </div>
       <div class="controls-row">
         <div class="field compact">
           <label>Đơn vị</label>
           ${segHTML('cyUnit', [['char', 'Ký tự'], ['word', 'Từ']], s.unit)}
         </div>
-        <div class="field narrow">
-          <label>Mẫu (L=Lấy, B=Bỏ)</label>
-          <input class="input mono" id="cyPattern" value="${esc(s.pattern)}" placeholder="VD: B1 L1" />
+        <div class="field compact">
+          <label>Mẫu</label>
+          ${segHTML('cyPreset', [['B1 L1', 'B1 L1'], ['B1 L1 B1', 'B1 L1 B1'], ['L3 B2 L2 B3', 'L3 B2 L2 B3'], ['custom', 'Khác']], s.preset)}
         </div>
-        <label class="check-label"><input type="checkbox" id="cyInvert"${s.invert ? ' checked' : ''}/> Đảo L↔B</label>
-        <label class="check-label"><input type="checkbox" id="cyRev"${s.reverseResult ? ' checked' : ''}/> Đọc ngược</label>
+        <div class="field narrow${s.preset === 'custom' ? '' : ' hidden'}" id="cyCustomWrap">
+          <label>Nhập mẫu</label>
+          <input class="input mono" id="cyPattern" value="${esc(s.customPattern)}" placeholder="VD: B2 L1" />
+        </div>
       </div>
       ${outputBoxHTML()}
       <div class="output-panel copyable hidden" id="cyDroppedPanel" role="button" tabindex="0" title="Chạm để sao chép phần bỏ" style="margin-top:10px;">
@@ -383,16 +365,12 @@
     let lastDropped = '';
     const update = () => {
       s.input = $('#cyInput', root).value;
-      s.pattern = $('#cyPattern', root).value;
-      s.invert = $('#cyInvert', root).checked;
-      s.reverseResult = $('#cyRev', root).checked;
+      s.customPattern = $('#cyPattern', root).value;
+      const isCustom = s.preset === 'custom';
+      $('#cyCustomWrap', root).classList.toggle('hidden', !isCustom);
 
-      const normPat = s.pattern.trim().toUpperCase().replace(/\s+/g, ' ');
-      root.querySelectorAll('.preset-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.pat === normPat);
-      });
-
-      const res = C.applyCyclePattern(s.input, { ...s, keepSpaces: true });
+      const pattern = isCustom ? s.customPattern : s.preset;
+      const res = C.applyCyclePattern(s.input, { unit: s.unit, pattern, keepSpaces: true });
       lastDropped = res.dropped;
       const dropPanel = $('#cyDroppedPanel', root);
       dropPanel.classList.toggle('hidden', !res.dropped);
@@ -400,13 +378,12 @@
       updateOutputBox(root, res.kept);
     };
     bindSeg(root, 'cyUnit', (val) => { s.unit = val; update(); });
-    root.querySelectorAll('.preset-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        $('#cyPattern', root).value = b.dataset.pat;
-        update();
-      });
+    bindSeg(root, 'cyPreset', (val) => {
+      s.preset = val;
+      update();
+      if (val === 'custom') $('#cyPattern', root).focus();
     });
-    ['#cyInput', '#cyPattern', '#cyInvert', '#cyRev']
+    ['#cyInput', '#cyPattern']
       .forEach((sel) => $(sel, root).addEventListener('input', update));
     $('#cyDroppedPanel', root).addEventListener('click', () => {
       if (!lastDropped) return;
@@ -481,94 +458,209 @@
     update();
   }
 
-  // 7. Chữ → Chữ
+  // 7. Chữ → Chữ (minimal 2-ring cipher wheel + forward & reverse outputs)
   function renderCaesar(root) {
     const s = state.caesar;
-    const alphaOpts = (sel) => C.ALPHABET.split('').map((c) => `<option value="${c}"${c === sel ? ' selected' : ''}>${c}</option>`).join('');
+    const STEP = 360 / 26;
+    const CX = 180, CY = 180;
+
+    const polar = (r, deg) => {
+      const rad = (deg - 90) * Math.PI / 180;
+      return [CX + r * Math.cos(rad), CY + r * Math.sin(rad)];
+    };
+
+    const buildRingLetters = (radius, chars, ringClass, fontSize, dataRing) =>
+      chars.split('').map((ch, i) => {
+        const angle = i * STEP;
+        const [x, y] = polar(radius, angle);
+        return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fontSize}" class="wheel-letter ${ringClass}" data-ring="${dataRing}" data-ch="${ch}" transform="rotate(${angle.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})">${ch}</text>`;
+      }).join('');
+
+    const ticks = (r1, r2) => C.ALPHABET.split('').map((_, i) => {
+      const a = i * STEP - STEP / 2;
+      const [x1, y1] = polar(r1, a);
+      const [x2, y2] = polar(r2, a);
+      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>`;
+    }).join('');
+
     root.innerHTML = `<div class="tool-card">
-      ${toolHeaderHTML('Chữ → Chữ', 'Đặt cặp neo (vd: C = S) hoặc chọn nhanh từ 26 khóa bên dưới.')}
+      ${toolHeaderHTML('Chữ → Chữ', 'Kéo vòng ngoài để xoay.')}
       <div class="field">
         <label>Bản tin</label>
         <textarea class="input mono" id="csInput" placeholder="VD: ZKH KDR">${esc(s.input)}</textarea>
       </div>
-      <div class="controls-row">
-        <div class="field compact">
-          <label>Bạch văn</label>
-          <select class="select" id="csPlain">${alphaOpts(s.plainAnchor)}</select>
-        </div>
-        <div style="padding-bottom:10px;font-weight:800;">=</div>
-        <div class="field compact">
-          <label>Bản tin</label>
-          <select class="select" id="csCipher">${alphaOpts(s.cipherAnchor)}</select>
-        </div>
-        <label class="check-label"><input type="checkbox" id="csRev"${s.reverse ? ' checked' : ''}/> Ngược</label>
+
+      <div class="wheel-wrap">
+        <svg class="cipher-wheel" id="csWheel" viewBox="0 0 360 360" aria-label="Đĩa mật thư 2 vòng">
+          <!-- Outer ring (ROTATABLE A→Z) -->
+          <g class="wheel-ring-group" id="csMidRing">
+            <circle cx="${CX}" cy="${CY}" r="168" fill="rgba(255,107,44,0.12)" stroke="var(--border)" stroke-width="1.5"/>
+            ${ticks(124, 168)}
+            ${buildRingLetters(146, C.ALPHABET, 'ring-mid', 14.5, 'mid')}
+          </g>
+
+          <!-- Inner ring (FIXED A→Z) -->
+          <circle cx="${CX}" cy="${CY}" r="124" fill="var(--bg-card)" stroke="var(--border)" stroke-width="1.5"/>
+          <g>${ticks(82, 124)}${buildRingLetters(103, C.ALPHABET, 'ring-outer', 14, 'outer')}</g>
+
+          <!-- Center hub -->
+          <circle cx="${CX}" cy="${CY}" r="82" fill="var(--bg-elev)" stroke="var(--border)" stroke-width="1.5"/>
+        </svg>
       </div>
-      <div class="table-scroll" id="csTable"></div>
-      ${outputBoxHTML()}
+
+      ${outputBoxHTML('out', true)}
+      <div class="output-panel copyable hidden" id="csRevPanel" role="button" tabindex="0" title="Chạm để sao chép bản ngược" style="margin-top:10px;">
+        <div class="output-head">
+          <span class="output-label">Ngược</span>
+          <span class="copy-icon">${COPY_ICON_SVG}</span>
+        </div>
+        <div class="output-text mono" id="csRevRaw" style="font-size:0.95rem;"></div>
+        <div class="output-qndt hidden" id="csRevQndtWrap">
+          <span class="output-qndt-text" id="csRevQndtText"></span>
+        </div>
+      </div>
       <div class="brute-list hidden" id="csBruteList"></div>
     </div>`;
 
-    bindOutputBox(root);
-    const update = () => {
-      s.input = $('#csInput', root).value;
-      s.plainAnchor = $('#csPlain', root).value;
-      s.cipherAnchor = $('#csCipher', root).value;
-      s.reverse = $('#csRev', root).checked;
+    bindOutputBox(root, 'out', true);
+    const wheel = $('#csWheel', root);
+    const midRing = $('#csMidRing', root);
+    const revPanel = $('#csRevPanel', root);
+    const revRaw = $('#csRevRaw', root);
+    const revQndtWrap = $('#csRevQndtWrap', root);
+    const revQndtText = $('#csRevQndtText', root);
 
+    let lastRev = '';
+
+    const getShift = () => {
       const pIdx = C.ALPHABET.indexOf(s.plainAnchor);
       const cIdx = C.ALPHABET.indexOf(s.cipherAnchor);
-      const shift = s.reverse ? ((cIdx + pIdx) % 26 + 26) % 26 : ((cIdx - pIdx) % 26 + 26) % 26;
+      return ((cIdx - pIdx) % 26 + 26) % 26;
+    };
 
-      const decoded = C.caesarDecode(s.input, shift, s.reverse);
-      updateOutputBox(root, decoded);
+    const syncWheel = (shift, customDeg = null) => {
+      const deg = customDeg !== null ? customDeg : -shift * STEP;
+      midRing.style.transform = `rotate(${deg}deg)`;
+    };
 
-      // Show parallel mapping table
-      const topRow = C.ALPHABET.slice(0, 13).split('').map((c) => `<th>${c}</th>`).join('');
-      const botRow = C.ALPHABET.slice(0, 13).split('').map((c, i) => {
-        const mapped = s.reverse ? C.ALPHABET[((shift - i) % 26 + 26) % 26] : C.ALPHABET[(i + shift) % 26];
-        return `<td class="mono">${mapped}</td>`;
-      }).join('');
-      const topRow2 = C.ALPHABET.slice(13).split('').map((c) => `<th>${c}</th>`).join('');
-      const botRow2 = C.ALPHABET.slice(13).split('').map((c, i) => {
-        const k = i + 13;
-        const mapped = s.reverse ? C.ALPHABET[((shift - k) % 26 + 26) % 26] : C.ALPHABET[(k + shift) % 26];
-        return `<td class="mono">${mapped}</td>`;
-      }).join('');
-      $('#csTable', root).innerHTML = `<table class="cipher-table"><tr>${topRow}</tr><tr>${botRow}</tr><tr>${topRow2}</tr><tr>${botRow2}</tr></table>`;
+    const updateOutputs = (shift) => {
+      const fwd = C.caesarDecode(s.input, shift, false);
+      const rev = C.caesarDecode(s.input, shift, true);
+      lastRev = rev;
+      updateOutputBox(root, fwd, 'out', true);
+      if (rev.trim()) {
+        revPanel.classList.remove('hidden');
+        revRaw.textContent = rev;
+        revQndtWrap.classList.remove('hidden');
+        revQndtText.textContent = C.decodeQNDT(rev);
+      } else {
+        revPanel.classList.add('hidden');
+      }
+    };
+
+    const setAnchorShift = (newShift) => {
+      const sh = ((newShift % 26) + 26) % 26;
+      s.plainAnchor = 'A';
+      s.cipherAnchor = C.ALPHABET[sh];
+      update();
+    };
+
+    const update = () => {
+      s.input = $('#csInput', root).value;
+      const shift = getShift();
+      syncWheel(shift);
+      updateOutputs(shift);
 
       const bruteList = $('#csBruteList', root);
       if (s.input.trim()) {
         bruteList.classList.remove('hidden');
         const rows = [];
         for (let sh = 0; sh < 26; sh++) {
-          const text = C.caesarDecode(s.input, sh, s.reverse);
-          const q = C.decodeQNDT(text);
-          const score = C.scoreVietnamesePlain(text);
-          const anchor = C.ALPHABET[sh];
-          rows.push({ sh, text, q, score, label: s.reverse ? `A=${anchor} (ngược)` : `A=${anchor}` });
+          const text = C.caesarDecode(s.input, sh, false);
+          rows.push({ sh, text, q: C.decodeQNDT(text), score: C.scoreVietnamesePlain(text), label: `A=${C.ALPHABET[sh]}` });
         }
         rows.sort((a, b) => b.score - a.score);
         bruteList.innerHTML = rows.slice(0, 26).map((r, idx) =>
           `<div class="brute-row${idx === 0 ? ' top' : ''}" data-sh="${r.sh}">
             <span class="brute-shift">${r.label}</span>
             <span class="brute-text mono">${esc(r.q)}</span>
-            <button type="button" class="btn btn-sm">Chọn</button>
           </div>`
         ).join('');
         bruteList.querySelectorAll('.brute-row').forEach((row) => {
-          row.addEventListener('click', () => {
-            const sh = parseInt(row.dataset.sh, 10);
-            $('#csPlain', root).value = 'A';
-            $('#csCipher', root).value = C.ALPHABET[sh];
-            update();
-          });
+          row.addEventListener('click', () => setAnchorShift(parseInt(row.dataset.sh, 10)));
         });
       } else {
         bruteList.classList.add('hidden');
       }
     };
-    ['#csInput', '#csPlain', '#csCipher', '#csRev']
-      .forEach((sel) => $(sel, root).addEventListener('input', update));
+
+    revPanel.addEventListener('click', () => {
+      const q = revQndtText.textContent || lastRev;
+      if (!q) return;
+      copyText(q);
+      flashCopied(revPanel);
+    });
+
+    // Click any letter on rotatable outer ring to align it with A
+    wheel.querySelectorAll('.ring-mid').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (wheel.dataset.dragged === '1') return;
+        setAnchorShift(C.ALPHABET.indexOf(el.dataset.ch));
+      });
+    });
+
+    // Pointer drag to spin outer ring smoothly
+    let dragging = false;
+    let startAngle = 0;
+    let baseShift = 0;
+    let moved = false;
+
+    const getPointerAngle = (e) => {
+      const rect = wheel.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      return Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
+    };
+
+    wheel.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      moved = false;
+      wheel.dataset.dragged = '0';
+      startAngle = getPointerAngle(e);
+      baseShift = getShift();
+      wheel.classList.add('dragging');
+      wheel.setPointerCapture(e.pointerId);
+    });
+
+    wheel.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const delta = getPointerAngle(e) - startAngle;
+      if (Math.abs(delta) > 4) {
+        moved = true;
+        wheel.dataset.dragged = '1';
+      }
+      if (!moved) return;
+      const curDeg = -baseShift * STEP + delta;
+      const snappedShift = ((Math.round(-curDeg / STEP) % 26) + 26) % 26;
+      syncWheel(snappedShift, curDeg);
+      if (C.ALPHABET[snappedShift] !== s.cipherAnchor || s.plainAnchor !== 'A') {
+        s.plainAnchor = 'A';
+        s.cipherAnchor = C.ALPHABET[snappedShift];
+        updateOutputs(snappedShift);
+      }
+    });
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      wheel.classList.remove('dragging');
+      if (moved) update();
+      setTimeout(() => { wheel.dataset.dragged = '0'; }, 0);
+    };
+    wheel.addEventListener('pointerup', endDrag);
+    wheel.addEventListener('pointercancel', endDrag);
+
+    $('#csInput', root).addEventListener('input', update);
     update();
   }
 
@@ -577,7 +669,7 @@
     const s = state.numsub;
     const alphaOpts = (sel) => C.ALPHABET.split('').map((c) => `<option value="${c}"${c === sel ? ' selected' : ''}>${c}</option>`).join('');
     root.innerHTML = `<div class="tool-card">
-      ${toolHeaderHTML('Số → Chữ', 'Đặt neo Chữ = Số (vd: I = 1, M = 40 bước 2) hoặc chọn nhanh bên dưới.')}
+      ${toolHeaderHTML('Số → Chữ', 'Đặt neo Chữ = Số (vd: I = 1, M = 40 bước 2).')}
       <div class="field">
         <label>Bản tin</label>
         <textarea class="input mono" id="nsInput" placeholder="VD: 24, 9, 14 / 3, 8, 1, 15">${esc(s.input)}</textarea>
@@ -600,7 +692,6 @@
       </div>
       <div class="table-scroll" id="nsTable"></div>
       ${outputBoxHTML()}
-      <div class="brute-list hidden" id="nsBruteList"></div>
     </div>`;
 
     bindOutputBox(root);
@@ -632,30 +723,6 @@
         <tr>${r2.map((p) => `<th>${p.ch}</th>`).join('')}</tr>
         <tr>${r2.map((p) => `<td class="mono">${p.num}</td>`).join('')}</tr>
       </table>`;
-
-      const bruteList = $('#nsBruteList', root);
-      if (s.input.trim()) {
-        bruteList.classList.remove('hidden');
-        const rows = C.ALPHABET.split('').map((ch) => {
-          const text = C.letterToNumberDecode(s.input, ch, s.anchorNum, { step: s.step, reverse: s.reverse });
-          return { ch, text, q: C.decodeQNDT(text), score: C.scoreVietnamesePlain(text) };
-        }).sort((a, b) => b.score - a.score);
-        bruteList.innerHTML = rows.map((r, idx) =>
-          `<div class="brute-row${idx === 0 ? ' top' : ''}" data-ch="${r.ch}">
-            <span class="brute-shift">${r.ch}=${s.anchorNum}</span>
-            <span class="brute-text mono">${esc(r.q)}</span>
-            <button type="button" class="btn btn-sm">Chọn</button>
-          </div>`
-        ).join('');
-        bruteList.querySelectorAll('.brute-row').forEach((row) => {
-          row.addEventListener('click', () => {
-            $('#nsLetter', root).value = row.dataset.ch;
-            update();
-          });
-        });
-      } else {
-        bruteList.classList.add('hidden');
-      }
     };
     ['#nsInput', '#nsLetter', '#nsNum', '#nsStep', '#nsRev']
       .forEach((sel) => $(sel, root).addEventListener('input', update));

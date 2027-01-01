@@ -19,7 +19,6 @@
         <span>Mật Thư</span>
       </div>
       <div class="topbar-actions">
-        <button id="openRefBtn" class="btn btn-sm">Bảng tra nhanh</button>
         <button id="themeToggleBtn" class="btn btn-sm btn-ghost" title="Đổi giao diện">🌙</button>
       </div>
     </header>
@@ -28,49 +27,6 @@
     <nav class="sub-tabs" id="subTabs" aria-label="Công cụ giải mật thư"></nav>
 
     <main id="toolRoot"></main>
-  </div>
-
-  <!-- Bảng tra nhanh modal -->
-  <div class="modal-backdrop" id="refModal" role="dialog" aria-modal="true" aria-labelledby="refModalTitle">
-    <div class="modal-box" style="max-width:680px;">
-      <div class="tool-head" style="margin-bottom:12px;">
-        <h2 id="refModalTitle">Bảng tra nhanh</h2>
-        <button id="closeRefBtn" class="btn btn-sm btn-ghost">Đóng</button>
-      </div>
-
-      <h3 style="font-size:0.9rem;margin:10px 0 8px;color:var(--text-muted);">Bảng chữ cái A–Z (1–26)</h3>
-      <div class="ref-alpha" id="refAlpha"></div>
-
-      <h3 style="font-size:0.9rem;margin:18px 0 8px;color:var(--text-muted);">Quốc ngữ điện tín (QNDT)</h3>
-      <div class="table-scroll" style="margin-top:0;">
-        <table class="cipher-table">
-          <thead>
-            <tr>
-              <th>Ă</th><th>Â</th><th>Ê</th><th>Đ</th><th>Ơ</th><th>Ô</th><th>Ư</th><th>ƯƠ</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>AW</td><td>AA</td><td>EE</td><td>DD</td><td>OW</td><td>OO</td><td>W / UW</td><td>UOW</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="table-scroll" style="margin-top:8px;">
-        <table class="cipher-table">
-          <thead>
-            <tr>
-              <th>Sắc</th><th>Huyền</th><th>Hỏi</th><th>Ngã</th><th>Nặng</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>S</td><td>F</td><td>R</td><td>X</td><td>J</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
