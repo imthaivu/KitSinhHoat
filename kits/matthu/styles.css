@@ -1,7 +1,12 @@
 .mt-container {
-  max-width: 840px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 16px 16px 56px;
+  padding: 20px 18px 56px;
+}
+
+.mt-stage {
+  max-width: 720px;
+  margin: 8px auto 0;
 }
 
 .brand-logo {
@@ -15,17 +20,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  font-weight: 700;
-  transition: transform 0.14s ease, border-color 0.14s ease;
+  padding: 6px 12px;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  transition: background 0.14s ease, transform 0.14s ease;
 }
 
 .topbar-back:hover {
-  border-color: var(--primary);
+  background: rgba(128, 128, 128, 0.12);
   transform: translateX(-2px);
 }
 
@@ -105,13 +110,9 @@
   color: #fdba74;
 }
 
-/* Tool surface */
+/* Tool surface — open airy canvas matching Morse */
 .tool-card {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 18px 20px 20px;
-  box-shadow: var(--shadow);
+  padding: 6px 0 0;
 }
 
 .tool-hint {
@@ -138,6 +139,7 @@
   padding: 0 12px;
   font-size: 0.93rem;
   border-radius: 11px;
+  background: var(--bg-elev);
 }
 
 textarea.input {
@@ -300,9 +302,10 @@ textarea.input {
 .output-panel {
   margin-top: 14px;
   border: 1px solid var(--border);
-  background: var(--bg-card);
+  background: var(--bg-elev);
   border-radius: 14px;
   padding: 13px 15px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 .output-panel.copyable {
@@ -692,7 +695,7 @@ textarea.input {
 
 @media (max-width: 640px) {
   .tool-card {
-    padding: 14px;
+    padding: 4px 0 0;
   }
   .cat-tab {
     padding: 7px 10px;

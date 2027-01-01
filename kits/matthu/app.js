@@ -12,7 +12,7 @@
         { id: 'caesar', label: 'Chữ → Chữ' },
         { id: 'numsub', label: 'Số → Chữ' },
         { id: 'dualsub', label: 'Chữ + Số' },
-        { id: 'camranh-s', label: 'Cam Ranh' }
+        { id: 'camranh-s', label: 'Cam Ranh (khóa)' }
       ]
     },
     {
@@ -29,13 +29,13 @@
       label: 'Ký hiệu',
       tools: [
         { id: 'morse', label: 'Morse' },
-        { id: 'magic', label: 'Ma phương' },
-        { id: 'pigpen', label: 'Chuồng' }
+        { id: 'pigpen', label: 'Chuồng' },
+        { id: 'magic', label: 'Ma phương' }
       ]
     },
     {
       id: 'utils',
-      label: 'Tiện ích',
+      label: 'Lọc & Cột',
       tools: [
         { id: 'camranh-t', label: 'Cam Ranh (cột)' },
         { id: 'cycle', label: 'Chu kỳ L/B' }
