@@ -37,8 +37,10 @@ const IGNORED_PARTS = new Set(['.git', 'node_modules', 'scripts']);
 
 const LIVE_RELOAD_SNIPPET = `
 <script>
-(() => {
+window.addEventListener('load', () => {
   const es = new EventSource('${SSE_PATH}');
+  window.addEventListener('pagehide', () => es.close());
+  window.addEventListener('beforeunload', () => es.close());
   es.onmessage = (event) => {
     const data = JSON.parse(event.data);
     if (data.type === 'css') {
@@ -58,13 +60,14 @@ const LIVE_RELOAD_SNIPPET = `
       return;
     }
     if (data.type === 'reload') {
+      es.close();
       location.reload();
     }
   };
   es.onerror = () => {
     // Reconnect automatically via EventSource; avoid console spam while restarting.
   };
-})();
+});
 </script>
 `;
 
@@ -162,11 +165,18 @@ const server = http.createServer((req, res) => {
         body = Buffer.from(injectLiveReload(content.toString('utf8')), 'utf8');
       }
 
+      const isStaticAsset = ['.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.mp3', '.wav', '.ogg', '.woff', '.woff2', '.ttf'].includes(ext);
+      const cacheHeaders = isStaticAsset
+        ? { 'Cache-Control': 'public, max-age=3600' }
+        : {
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+            Pragma: 'no-cache',
+            Expires: '0',
+          };
+
       res.writeHead(200, {
         'Content-Type': contentType,
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-        Pragma: 'no-cache',
-        Expires: '0',
+        ...cacheHeaders,
         'Content-Length': body.length,
       });
 
