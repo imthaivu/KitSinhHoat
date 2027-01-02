@@ -74,8 +74,11 @@ const loadingActions = document.getElementById("loadingActions");
 const retryInitBtn = document.getElementById("retryInitBtn");
 const openManualFromErrorBtn = document.getElementById("openManualFromErrorBtn");
 
+const entryView = document.getElementById("entryView");
+const entryJoinBtn = document.getElementById("entryJoinBtn");
+const entryCreateBtn = document.getElementById("entryCreateBtn");
+
 const manualJoinView = document.getElementById("manualJoinView");
-const showManualJoinBtn = document.getElementById("showManualJoinBtn");
 const cancelManualJoinBtn = document.getElementById("cancelManualJoinBtn");
 const joinCodeInput = document.getElementById("joinCodeInput");
 const joinRoomBtn = document.getElementById("joinRoomBtn");
@@ -101,6 +104,7 @@ muteBtn.addEventListener("click", () => {
 });
 
 function showView(name) {
+  entryView.classList.toggle("hidden", name !== "entry");
   loadingView.classList.toggle("hidden", name !== "loading");
   manualJoinView.classList.toggle("hidden", name !== "manual");
   hostView.classList.toggle("hidden", name !== "host");
@@ -183,8 +187,6 @@ function updateHostDynamicLayout() {
   hostLayout.classList.toggle("is-empty", !hasTeams);
   teamsSection.classList.toggle("hidden", !hasTeams);
   hostMainPanel.classList.toggle("hidden", !hasTeams);
-  // Hide "Vào bằng mã" once any team has joined this host room (even if they later leave)
-  document.getElementById("qrActionsRow").classList.toggle("hidden", hostEverHadTeam);
   // When room is locked and teams are already playing, tuck QR away to reduce clutter
   qrSection.classList.toggle("hidden", hasTeams && hostJoinLocked);
 }
@@ -785,23 +787,27 @@ function leavePlayerRoom() {
   playerHasPressedThisRound = false;
   playerWinSoundRoundId = null;
 
-  // Return cleanly to host room or clear URL param and create fresh room
+  // Return cleanly to the 2-button entry screen
   if (window.location.search.includes("room=")) {
     window.history.replaceState({}, "", window.location.pathname);
   }
-  createHostRoomAuto();
+  showView("entry");
 }
 
 document.getElementById("leaveRoomBtn").addEventListener("click", () => {
   if (confirm("Rời phòng?")) leavePlayerRoom();
 });
 
-// Manual join fallback controls
-showManualJoinBtn.addEventListener("click", () => {
+// Entry buttons (clear 2-choice flow: Tham gia / Tạo phòng)
+entryJoinBtn.addEventListener("click", () => {
   joinError.textContent = "";
   joinCodeInput.value = "";
   showView("manual");
   setTimeout(() => joinCodeInput.focus(), 40);
+});
+
+entryCreateBtn.addEventListener("click", () => {
+  createHostRoomAuto();
 });
 
 openManualFromErrorBtn.addEventListener("click", () => {
@@ -812,8 +818,7 @@ openManualFromErrorBtn.addEventListener("click", () => {
 });
 
 cancelManualJoinBtn.addEventListener("click", () => {
-  if (hostRoomCode) showView("host");
-  else createHostRoomAuto();
+  showView("entry");
 });
 
 joinCodeInput.addEventListener("input", () => {
@@ -894,11 +899,11 @@ function escapeHtml(str) {
 }
 
 // ============================================================
-// BOOT: ?room= -> auto-join player | no param -> auto-create host room
+// BOOT: ?room= -> auto-join player | no param -> 2-button entry
 // ============================================================
 const bootRoom = new URLSearchParams(window.location.search).get("room");
 if (bootRoom) {
   joinRoomByCode(bootRoom);
 } else {
-  createHostRoomAuto();
+  showView("entry");
 }

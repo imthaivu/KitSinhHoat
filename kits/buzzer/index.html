@@ -158,6 +158,29 @@
       grid-template-columns: 1fr;
     }
 
+    /* Clean 2-button entry screen (shown when no ?room= param) */
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      max-width: 520px;
+      margin: 48px auto;
+    }
+    @media (max-width: 520px) {
+      .entry-grid {
+        grid-template-columns: 1fr;
+        margin: 28px auto;
+      }
+    }
+    .entry-btn {
+      padding: 34px 20px;
+      border-radius: 22px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+    }
+
     /* Manual join fallback card */
     .manual-join-card {
       max-width: 380px;
@@ -266,21 +289,27 @@
       <a href="../../index.html" class="btn btn-warning btn-sm">Cài đặt Firebase</a>
     </div>
 
+    <!-- Màn hình chọn vai trò: đúng 2 nút lớn (ẩn khi quét QR ?room=) -->
+    <section id="entryView" class="entry-grid hidden">
+      <button id="entryJoinBtn" type="button" class="btn btn-success entry-btn">Tham gia</button>
+      <button id="entryCreateBtn" type="button" class="btn btn-surface entry-btn">Tạo phòng</button>
+    </section>
+
     <!-- Trạng thái khởi tạo / lỗi -->
-    <section id="loadingView" class="panel status-center">
+    <section id="loadingView" class="panel status-center hidden">
       <div id="loadingText" style="font-weight:700;font-size:1.05rem;">Đang mở phòng...</div>
       <div id="loadingError" class="hidden" style="color:#ef4444;font-size:0.9rem;margin-top:10px;"></div>
       <div id="loadingActions" class="hidden" style="display:flex;gap:8px;justify-content:center;margin-top:16px;">
         <button id="retryInitBtn" type="button" class="btn btn-primary btn-sm">Thử lại</button>
-        <button id="openManualFromErrorBtn" type="button" class="btn btn-surface btn-sm">Vào bằng mã</button>
+        <button id="openManualFromErrorBtn" type="button" class="btn btn-surface btn-sm">Tham gia</button>
       </div>
     </section>
 
-    <!-- Nhập mã dự phòng (chỉ hiện khi bấm "Vào bằng mã") -->
+    <!-- Nhập mã 6 số khi bấm "Tham gia" -->
     <section id="manualJoinView" class="panel manual-join-card hidden">
       <div class="panel-row-head">
-        <strong style="font-size:1.05rem;">Vào bằng mã</strong>
-        <button id="cancelManualJoinBtn" type="button" class="btn btn-sm btn-surface">Đóng</button>
+        <strong style="font-size:1.05rem;">Tham gia</strong>
+        <button id="cancelManualJoinBtn" type="button" class="btn btn-sm btn-surface">Quay lại</button>
       </div>
       <div class="field">
         <label for="joinCodeInput">Mã 6 số</label>
@@ -297,9 +326,6 @@
           <div id="qrSection">
             <div id="hostQr" class="qr-box"></div>
             <div id="hostRoomCode" class="room-code-6">000 000</div>
-            <div id="qrActionsRow" class="btn-row is-single mt-2">
-              <button id="showManualJoinBtn" type="button" class="btn btn-sm btn-surface">Vào bằng mã</button>
-            </div>
           </div>
 
           <!-- Chỉ hiện khi có ít nhất 1 đội -->
