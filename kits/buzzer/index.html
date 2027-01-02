@@ -4,39 +4,65 @@
   <meta charset="UTF-8">
   <script>if(!location.pathname.endsWith('/')&&!location.pathname.endsWith('.html'))location.replace(location.pathname+'/'+location.search+location.hash);document.documentElement.dataset.theme=localStorage.getItem('kitsinhhoat_theme')||'light';</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Nút Bấm Chuông (Live Buzzer Room) - KitSinhHoat</title>
+  <title>Bấm Chuông - KitSinhHoat</title>
   <link rel="icon" type="image/svg+xml" href="../../img/icons/buzzer.svg">
   <link rel="stylesheet" href="../../css/shared.css">
   <style>
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
+    /* Tactile surface buttons so controls never look like flat text */
+    .btn-surface {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    @media (max-width: 720px) {
-      .mode-grid { grid-template-columns: 1fr; }
+    .btn-surface:hover {
+      border-color: var(--text-muted);
+      filter: brightness(1.04);
     }
-    .room-code-big {
-      font-size: clamp(2.4rem, 6vw, 3.8rem);
-      font-weight: 900;
-      letter-spacing: 8px;
-      color: var(--accent);
-      text-shadow: 0 4px 18px rgba(255, 190, 59, 0.3);
-      line-height: 1.1;
+    .btn-surface:active {
+      transform: scale(0.97);
+    }
+    .btn-surface-danger {
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.06);
+    }
+    .btn-surface-danger:hover {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    .room-code-6 {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 800;
+      letter-spacing: 5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      margin-top: 10px;
     }
     .qr-box {
       background: #fff;
       padding: 12px;
-      border-radius: 16px;
+      border-radius: 18px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
     }
+
+    /* Progressive host layout: centered QR when empty, 2-column once teams join */
     .host-layout {
       display: grid;
       grid-template-columns: 300px minmax(0, 1fr);
       gap: 18px;
       align-items: start;
+    }
+    .host-layout.is-empty {
+      grid-template-columns: minmax(0, 380px);
+      justify-content: center;
     }
     @media (max-width: 860px) {
       .host-layout {
@@ -46,69 +72,67 @@
         order: -1;
       }
     }
-    .lobby-qr-mode {
-      max-width: 420px;
-      margin: 0 auto;
-      grid-template-columns: 1fr;
-    }
-    .qr-room-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      font-weight: 800;
-      letter-spacing: 2px;
-      font-size: 1.05rem;
-      margin-bottom: 14px;
-    }
-    .link-btn {
-      background: none;
-      border: 0;
-      padding: 0;
-      color: var(--text-muted);
-      font: inherit;
-      font-size: 0.88rem;
-      text-decoration: underline;
-      cursor: pointer;
-    }
-    .shortcut-hint {
-      font-size: 0.8rem;
-      color: var(--text-muted);
+
+    .winner-banner {
+      padding: 36px 24px;
+      border-radius: 22px;
       text-align: center;
-    }
-    .kbd {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--bg-card);
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-    .winner-banner {
-      padding: 28px 20px;
-      border-radius: 20px;
-      text-align: center;
-      border: 2px solid var(--border);
-      background: var(--bg-card);
-      transition: all 0.2s ease;
+      transition: background 0.2s ease, border-color 0.2s ease;
     }
     .winner-banner.is-open {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(16, 185, 129, 0.14));
-      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.55);
     }
     .winner-banner.has-winner {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.32), rgba(239, 68, 68, 0.24));
-      border-color: #fbbf24;
-      animation: popWin 0.38s cubic-bezier(0.2, 1.3, 0.3, 1);
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.65);
+      animation: popWin 0.32s cubic-bezier(0.2, 1.25, 0.3, 1);
     }
     @keyframes popWin {
-      0% { transform: scale(0.92); }
-      60% { transform: scale(1.03); }
+      0% { transform: scale(0.94); }
+      65% { transform: scale(1.02); }
       100% { transform: scale(1); }
+    }
+    .hero-state-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .hero-title {
+      margin: 0;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .hero-sub {
+      margin: 10px 0 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+    .hero-action {
+      margin-top: 22px;
+      min-width: 190px;
+    }
+
+    .panel-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
     }
     .team-list {
       display: flex;
@@ -128,47 +152,73 @@
       border: 1px solid var(--border);
     }
     .color-dot {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       flex: none;
       border: 2px solid #fff;
     }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Manual join fallback card */
+    .manual-join-card {
+      max-width: 380px;
+      margin: 12px auto 0;
+    }
+
     /* Player Giant Buzzer */
+    .player-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      margin-bottom: 8px;
+    }
+    .team-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
     .buzzer-stage {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 68vh;
-      gap: 20px;
+      gap: 18px;
     }
     .giant-buzzer {
-      width: min(86vw, 360px);
-      height: min(86vw, 360px);
+      width: min(84vw, 340px);
+      height: min(84vw, 340px);
       border-radius: 50%;
       border: 10px solid rgba(255, 255, 255, 0.28);
       color: #fff;
-      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-size: clamp(1.8rem, 6vw, 2.5rem);
       font-weight: 900;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 1.5px;
       cursor: pointer;
       touch-action: manipulation;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      box-shadow: 0 18px 0 rgba(0, 0, 0, 0.45), 0 26px 50px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 18px 0 rgba(0, 0, 0, 0.42), 0 26px 50px rgba(0, 0, 0, 0.5);
       transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.2s ease;
     }
     .giant-buzzer.state-waiting {
       background: radial-gradient(circle at 35% 30%, #475569, #1e293b);
       cursor: not-allowed;
-      opacity: 0.8;
+      opacity: 0.85;
     }
     .giant-buzzer.state-open {
       background: radial-gradient(circle at 35% 30%, #ef4444, #991b1b);
@@ -194,120 +244,116 @@
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.03); }
     }
+    .status-center {
+      max-width: 380px;
+      margin: 40px auto;
+      text-align: center;
+      padding: 28px 20px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <a href="../../index.html" class="btn btn-sm btn-ghost">←</a>
+        <a href="../../index.html" class="btn btn-sm btn-surface" aria-label="Quay lại">←</a>
         <img src="../../img/icons/buzzer.svg" alt="" style="width:28px;height:28px;border-radius:7px;display:block;">
         <span>Bấm Chuông</span>
       </div>
       <div class="topbar-actions">
-        <button id="muteBtn" class="btn btn-sm btn-ghost">🔊</button>
+        <button id="muteBtn" class="btn btn-sm btn-surface" aria-label="Âm thanh">🔊</button>
       </div>
     </header>
 
     <!-- Cảnh báo chưa cấu hình RTDB -->
     <div id="rtdbWarning" class="panel hidden" style="border-color:#f59e0b;background:rgba(245,158,11,0.12);margin-bottom:18px;">
-      <strong>⚠️ Chưa cấu hình Firebase Realtime Database!</strong>
-      <p class="text-muted" style="margin:6px 0 10px;">Nút bấm chuông cần Firebase RTDB (gói miễn phí Spark) để đồng bộ thời gian thực theo <code class="inline">ServerValue.TIMESTAMP</code>.</p>
-      <a href="../../index.html" class="btn btn-warning btn-sm">Quay lại Trang Chủ để cài đặt Firebase</a>
+      <strong>Chưa cấu hình Firebase</strong>
+      <p class="text-muted" style="margin:6px 0 10px;">Cần bật Realtime Database ở Trang Chủ để dùng phòng bấm chuông.</p>
+      <a href="../../index.html" class="btn btn-warning btn-sm">Cài đặt Firebase</a>
     </div>
 
-    <!-- Màn hình chọn vai trò -->
-    <section id="lobbyView" class="mode-grid">
-      <div id="hostEntryCard" class="panel">
-        <h2 style="margin-top:0;">Quản Trò</h2>
-        <p class="text-muted" style="margin:6px 0 14px;font-size:0.92rem;">Tạo phòng mới để lấy mã QR cho các đội.</p>
-        <button id="createRoomBtn" class="btn btn-primary btn-lg" style="width:100%;">Tạo Phòng</button>
-        <div id="createError" style="color:#fca5a5;font-size:0.9rem;margin-top:8px;"></div>
-      </div>
-
-      <div id="playerEntryCard" class="panel">
-        <h2 style="margin-top:0;">Đội Chơi</h2>
-        <div id="qrRoomBadgeWrap" class="hidden" style="margin-bottom:14px;">
-          <div class="qr-room-chip" style="letter-spacing:0.5px;margin-bottom:0;">
-            <span>📷 Đã quét phòng</span>
-          </div>
-          <button id="changeRoomBtn" type="button" class="link-btn" style="margin-left:10px;">Nhập link khác</button>
-        </div>
-        <div id="joinCodeField" class="field">
-          <label for="joinCodeInput">Link hoặc mã phòng</label>
-          <input id="joinCodeInput" class="input" type="text" autocomplete="off" placeholder="Dán link phòng được gửi" style="font-size:0.98rem;">
-        </div>
-        <div class="field">
-          <label for="teamNameInput">Tên đội</label>
-          <input id="teamNameInput" class="input" type="text" autocomplete="nickname" maxlength="24" placeholder="Ví dụ: Đội Xanh">
-        </div>
-        <button id="joinRoomBtn" class="btn btn-success btn-lg" style="width:100%;">Vào Phòng</button>
-        <div id="joinError" style="color:#fca5a5;font-size:0.9rem;margin-top:8px;"></div>
+    <!-- Trạng thái khởi tạo / lỗi -->
+    <section id="loadingView" class="panel status-center">
+      <div id="loadingText" style="font-weight:700;font-size:1.05rem;">Đang mở phòng...</div>
+      <div id="loadingError" class="hidden" style="color:#ef4444;font-size:0.9rem;margin-top:10px;"></div>
+      <div id="loadingActions" class="hidden" style="display:flex;gap:8px;justify-content:center;margin-top:16px;">
+        <button id="retryInitBtn" type="button" class="btn btn-primary btn-sm">Thử lại</button>
+        <button id="openManualFromErrorBtn" type="button" class="btn btn-surface btn-sm">Vào bằng mã</button>
       </div>
     </section>
 
-    <!-- Màn hình Quản Trò (Host) -->
+    <!-- Nhập mã dự phòng (chỉ hiện khi bấm "Vào bằng mã") -->
+    <section id="manualJoinView" class="panel manual-join-card hidden">
+      <div class="panel-row-head">
+        <strong style="font-size:1.05rem;">Vào bằng mã</strong>
+        <button id="cancelManualJoinBtn" type="button" class="btn btn-sm btn-surface">Đóng</button>
+      </div>
+      <div class="field">
+        <label for="joinCodeInput">Mã 6 số</label>
+        <input id="joinCodeInput" class="input" type="text" inputmode="numeric" autocomplete="off" placeholder="000 000" style="font-size:1.35rem;font-weight:800;letter-spacing:5px;text-align:center;font-variant-numeric:tabular-nums;">
+      </div>
+      <button id="joinRoomBtn" type="button" class="btn btn-success btn-lg" style="width:100%;">Vào phòng</button>
+      <div id="joinError" style="color:#ef4444;font-size:0.88rem;margin-top:8px;"></div>
+    </section>
+
+    <!-- Màn hình Quản Trò (Host) — UI động -->
     <section id="hostView" class="hidden">
-      <div class="host-layout">
+      <div id="hostLayout" class="host-layout is-empty">
         <div class="panel" style="text-align:center;">
-          <div class="text-muted" style="font-size:0.85rem;margin-bottom:10px;">QUÉT QR ĐỂ VÀO PHÒNG</div>
-          <div class="mt-2 mb-2">
+          <div id="qrSection">
             <div id="hostQr" class="qr-box"></div>
+            <div id="hostRoomCode" class="room-code-6">000 000</div>
+            <div class="btn-row mt-2">
+              <button id="copyLinkBtn" type="button" class="btn btn-sm btn-surface">Copy link</button>
+              <button id="showManualJoinBtn" type="button" class="btn btn-sm btn-surface">Vào bằng mã</button>
+            </div>
           </div>
-          <div id="hostRoomCode" class="text-muted" style="font-size:0.78rem;font-family:monospace;margin-top:6px;"></div>
-          <div class="text-muted hidden" style="font-size:0.8rem;word-break:break-all;" id="hostJoinUrl"></div>
-          <button id="copyLinkBtn" class="btn btn-sm mt-2" style="width:100%;">Copy Link</button>
-          <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <strong>Đội (<span id="teamCount">0</span>)</strong>
+
+          <!-- Chỉ hiện khi có ít nhất 1 đội -->
+          <div id="teamsSection" class="hidden">
+            <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;">
+            <div class="panel-row-head">
+              <span class="section-label">Đội · <span id="teamCount">0</span></span>
+              <button id="toggleJoinLockBtn" type="button" class="btn btn-sm btn-surface">Khóa phòng</button>
+            </div>
+            <div id="hostTeamList" class="team-list"></div>
+            <button id="closeRoomBtn" type="button" class="btn btn-sm btn-surface btn-surface-danger mt-2" style="width:100%;">Đóng phòng</button>
           </div>
-          <div id="hostTeamList" class="team-list"></div>
-          <button id="closeRoomBtn" class="btn btn-danger btn-sm mt-2" style="width:100%;">Đóng Phòng</button>
         </div>
 
-        <div class="panel host-main-panel" style="display:flex;flex-direction:column;gap:16px;">
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
-            <span id="hostStatusPill" class="pill pill-red">🔒 Đang khóa</span>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-              <button id="toggleBuzzerBtn" class="btn btn-success btn-lg">Mở Chuông</button>
-            </div>
-          </div>
-
+        <!-- Chỉ hiện khi đã có ít nhất 1 đội trong phòng -->
+        <div id="hostMainPanel" class="panel host-main-panel hidden" style="display:flex;flex-direction:column;gap:18px;">
           <div id="winnerBanner" class="winner-banner">
-            <div id="winnerEmoji" style="font-size:3.5rem;">🔔</div>
-            <h2 id="winnerTitle" style="margin:8px 0 4px;font-size:clamp(1.5rem,3vw,2.4rem);">Sẵn sàng</h2>
-            <p id="winnerSub" class="text-muted" style="margin:0;">Bấm “Mở Chuông” (hoặc phím <span class="kbd">Space</span>) để bắt đầu.</p>
+            <div id="hostStatusLabel" class="hero-state-label">Đang khóa</div>
+            <h2 id="winnerTitle" class="hero-title">Sẵn sàng</h2>
+            <p id="winnerSub" class="hero-sub hidden"></p>
+            <button id="toggleBuzzerBtn" type="button" class="btn btn-success btn-lg hero-action">Mở chuông</button>
           </div>
 
-          <div>
-            <h3 style="margin:0 0 10px;font-size:1rem;">⏱️ Thứ tự bấm</h3>
-            <div id="pressLog" class="team-list">
-              <div class="text-muted" style="font-size:0.9rem;">Chưa có đội nào bấm trong vòng này.</div>
-            </div>
+          <!-- Chỉ hiện khi đã có ít nhất 1 lượt bấm -->
+          <div id="pressLogWrap" class="hidden">
+            <div class="section-label" style="margin-bottom:8px;">Thứ tự</div>
+            <div id="pressLog" class="team-list"></div>
           </div>
-          <div class="shortcut-hint">Mẹo: Nhấn <span class="kbd">Space</span> để mở / khóa chuông nhanh</div>
         </div>
       </div>
     </section>
 
-    <!-- Màn hình Đội Chơi (Player) -->
+    <!-- Màn hình Đội Chơi (Player) — quét QR vào thẳng -->
     <section id="playerView" class="hidden">
-      <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="text-muted">Phòng</span> <strong id="playerRoomLabel">----</strong>
-          <span class="text-muted">•</span>
+      <div class="player-topbar">
+        <button id="renameTeamBtn" type="button" class="btn-surface team-chip-btn" title="Đổi tên đội">
           <span id="playerColorDot" class="color-dot" style="background:#3b82f6;"></span>
           <strong id="playerTeamLabel">---</strong>
-        </div>
-        <button id="leaveRoomBtn" class="btn btn-sm btn-ghost">Rời phòng</button>
+        </button>
+        <button id="leaveRoomBtn" type="button" class="btn btn-sm btn-surface">Rời</button>
       </div>
 
       <div class="buzzer-stage">
-        <button id="giantBuzzerBtn" class="giant-buzzer state-waiting" disabled>
-          <span id="buzzerIcon" style="font-size:4rem;">⏳</span>
-          <span id="buzzerText">CHỜ MỞ</span>
+        <button id="giantBuzzerBtn" type="button" class="giant-buzzer state-waiting" disabled>
+          <span id="buzzerText">CHỜ</span>
         </button>
-        <div id="playerSubMsg" class="text-muted" style="text-align:center;font-size:1.05rem;font-weight:600;"></div>
+        <div id="playerSubMsg" class="text-muted" style="text-align:center;font-size:1.05rem;font-weight:600;min-height:1.4em;"></div>
       </div>
     </section>
   </div>

@@ -23,6 +23,27 @@ function pickUniqueColor(usedColors) {
   return "#3b82f6";
 }
 
+function random6Digit() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function format6Digit(code) {
+  return String(code).length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+function extractRoomCode(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    const param = u.searchParams.get("room") || "";
+    if (/^[A-Za-z0-9_-]{4,64}$/.test(param)) return param;
+  } catch (_) {}
+  const digits = s.replace(/\D/g, "");
+  if (digits.length === 6) return digits;
+  return /^[A-Za-z0-9_-]{4,64}$/.test(s) ? s : "";
+}
+
 const TEAM_NAME_STORAGE_KEY = "kitsinhhoat_buzzer_team";
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 24 giờ
 
@@ -31,11 +52,6 @@ let currentAuthUid = null;
 
 const { rtdb } = initFirebase();
 const rtdbOk = hasRtdbConfigured() && rtdb;
-if (rtdbOk) {
-  ensureAnonAuth().then((user) => {
-    if (user?.uid) currentAuthUid = user.uid;
-  });
-}
 
 function isRoomExpired(room) {
   if (!room || !room.createdAt) return false;
@@ -51,122 +67,85 @@ async function requireAnonUser() {
 
 // Elements
 const rtdbWarning = document.getElementById("rtdbWarning");
-const lobbyView = document.getElementById("lobbyView");
-const hostEntryCard = document.getElementById("hostEntryCard");
-const qrRoomBadgeWrap = document.getElementById("qrRoomBadgeWrap");
-const changeRoomBtn = document.getElementById("changeRoomBtn");
-const joinCodeField = document.getElementById("joinCodeField");
+const loadingView = document.getElementById("loadingView");
+const loadingText = document.getElementById("loadingText");
+const loadingError = document.getElementById("loadingError");
+const loadingActions = document.getElementById("loadingActions");
+const retryInitBtn = document.getElementById("retryInitBtn");
+const openManualFromErrorBtn = document.getElementById("openManualFromErrorBtn");
+
+const manualJoinView = document.getElementById("manualJoinView");
+const showManualJoinBtn = document.getElementById("showManualJoinBtn");
+const cancelManualJoinBtn = document.getElementById("cancelManualJoinBtn");
 const joinCodeInput = document.getElementById("joinCodeInput");
-const teamNameInput = document.getElementById("teamNameInput");
-const createRoomBtn = document.getElementById("createRoomBtn");
-const createError = document.getElementById("createError");
 const joinRoomBtn = document.getElementById("joinRoomBtn");
 const joinError = document.getElementById("joinError");
+
 const hostView = document.getElementById("hostView");
+const hostLayout = document.getElementById("hostLayout");
+const qrSection = document.getElementById("qrSection");
+const teamsSection = document.getElementById("teamsSection");
+const hostMainPanel = document.getElementById("hostMainPanel");
 const toggleBuzzerBtn = document.getElementById("toggleBuzzerBtn");
+const toggleJoinLockBtn = document.getElementById("toggleJoinLockBtn");
+
 const playerView = document.getElementById("playerView");
 const playerColorDot = document.getElementById("playerColorDot");
+const renameTeamBtn = document.getElementById("renameTeamBtn");
 const giantBuzzerBtn = document.getElementById("giantBuzzerBtn");
 const muteBtn = document.getElementById("muteBtn");
-
-if (!rtdbOk) {
-  rtdbWarning.classList.remove("hidden");
-}
 
 muteBtn.addEventListener("click", () => {
   audioFX.muted = !audioFX.muted;
   muteBtn.textContent = audioFX.muted ? "🔇" : "🔊";
 });
 
-// Restore last used team name for frictionless rejoin
-try {
-  const savedName = localStorage.getItem(TEAM_NAME_STORAGE_KEY);
-  if (savedName) teamNameInput.value = savedName;
-} catch (_) {}
-
-function exitQrFocusMode() {
-  lobbyView.classList.remove("lobby-qr-mode");
-  hostEntryCard.classList.remove("hidden");
-  qrRoomBadgeWrap.classList.add("hidden");
-  joinCodeField.classList.remove("hidden");
-  joinCodeInput.focus();
-  joinCodeInput.select();
+function showView(name) {
+  loadingView.classList.toggle("hidden", name !== "loading");
+  manualJoinView.classList.toggle("hidden", name !== "manual");
+  hostView.classList.toggle("hidden", name !== "host");
+  playerView.classList.toggle("hidden", name !== "player");
 }
 
-changeRoomBtn.addEventListener("click", exitQrFocusMode);
-
-const ROOM_ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
-
-function extractRoomId(raw) {
-  const s = String(raw || "").trim();
-  if (!s) return "";
-  try {
-    const u = new URL(s);
-    const param = u.searchParams.get("room") || "";
-    if (ROOM_ID_RE.test(param)) return param;
-  } catch (_) {}
-  const match = s.match(/[?&]room=([A-Za-z0-9_-]{4,64})/);
-  if (match) return match[1];
-  return ROOM_ID_RE.test(s) ? s : "";
+function showLoading(msg) {
+  loadingText.textContent = msg;
+  loadingError.classList.add("hidden");
+  loadingError.textContent = "";
+  loadingActions.classList.add("hidden");
+  showView("loading");
 }
 
-joinCodeInput.addEventListener("input", () => {
-  joinError.textContent = "";
-});
-
-joinCodeInput.addEventListener("paste", () => {
-  setTimeout(() => {
-    const id = extractRoomId(joinCodeInput.value);
-    if (id && !teamNameInput.value.trim()) teamNameInput.focus();
-  }, 0);
-});
-
-teamNameInput.addEventListener("input", () => {
-  joinError.textContent = "";
-});
-
-joinCodeInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    if (extractRoomId(joinCodeInput.value) && teamNameInput.value.trim()) {
-      joinRoomBtn.click();
-    } else {
-      teamNameInput.focus();
-    }
-  }
-});
-
-teamNameInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    joinRoomBtn.click();
-  }
-});
-
-// Pre-fill room ID from QR URL (?room=<id>) and collapse lobby to 1-step join
-const urlParams = new URLSearchParams(window.location.search);
-const roomFromUrl = extractRoomId(urlParams.get("room") || "");
-if (roomFromUrl) {
-  joinCodeInput.value = roomFromUrl;
-  lobbyView.classList.add("lobby-qr-mode");
-  hostEntryCard.classList.add("hidden");
-  joinCodeField.classList.add("hidden");
-  qrRoomBadgeWrap.classList.remove("hidden");
-  setTimeout(() => teamNameInput.focus(), 50);
+function showLoadingError(msg) {
+  loadingError.textContent = msg;
+  loadingError.classList.remove("hidden");
+  loadingActions.classList.remove("hidden");
+  showView("loading");
 }
 
 // ============================================================
-// HOST LOGIC
+// HOST LOGIC (Auto-create 6-digit room on open)
 // ============================================================
 let hostRoomCode = null;
+let hostRoomRef = null;
+let hostDisconnectArmed = false;
 let hostCurrentRoundId = null;
 let hostLockedRound = false;
 let hostRoomStatus = "locked";
+let hostJoinLocked = false;
+let hostTeamCount = 0;
 let hostUnsubs = [];
 let pressUnsubs = [];
 
-function random4Digit() {
-  return String(Math.floor(1000 + Math.random() * 9000));
+function syncHostEmptyCleanup() {
+  if (!hostRoomRef || !rtdbOk) return;
+  const od = rtdbApi.onDisconnect(hostRoomRef);
+  if (hostTeamCount === 0 && !hostDisconnectArmed) {
+    hostDisconnectArmed = true;
+    od.remove().catch(() => {});
+  } else if (hostTeamCount > 0 && hostDisconnectArmed) {
+    hostDisconnectArmed = false;
+    od.cancel().catch(() => {});
+  }
 }
 
 function clearHostListeners() {
@@ -197,52 +176,89 @@ async function copyTextSafe(text) {
   return ok;
 }
 
-createRoomBtn.addEventListener("click", async () => {
-  createError.textContent = "";
+function updateHostDynamicLayout() {
+  const hasTeams = hostTeamCount > 0;
+  hostLayout.classList.toggle("is-empty", !hasTeams);
+  teamsSection.classList.toggle("hidden", !hasTeams);
+  hostMainPanel.classList.toggle("hidden", !hasTeams);
+  // When room is locked and teams are already playing, tuck QR away to reduce clutter
+  qrSection.classList.toggle("hidden", hasTeams && hostJoinLocked);
+}
+
+function showHostError(msg) {
+  const sub = document.getElementById("winnerSub");
+  sub.textContent = msg;
+  sub.classList.remove("hidden");
+}
+
+async function createHostRoomAuto() {
+  showLoading("Đang tạo phòng...");
+  clearHostListeners();
+
   if (!rtdbOk) {
-    createError.textContent = "Vui lòng cấu hình Firebase RTDB ở Trang Chủ trước!";
+    rtdbWarning.classList.remove("hidden");
+    showLoadingError("Chưa cấu hình Firebase RTDB.");
     return;
   }
-  createRoomBtn.disabled = true;
-  createRoomBtn.textContent = "Đang tạo...";
+
   try {
     const authUser = await requireAnonUser();
     if (!authUser) {
-      createError.textContent = "Không kết nối được xác thực Firebase. Thử tải lại trang!";
+      showLoadingError("Không kết nối được xác thực Firebase.");
       return;
     }
 
-    // Firebase push() generates a globally unique ID — guaranteed zero collision
-    const roomRef = rtdbApi.push(rtdbApi.ref(rtdb, "buzzer_rooms"));
-    const code = roomRef.key;
+    // Generate a 6-digit room code (900,000 possibilities) and check availability + 24h TTL
+    let code = null;
+    let roomRef = null;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const candidate = random6Digit();
+      const candidateRef = rtdbApi.ref(rtdb, `buzzer_rooms/${candidate}`);
+      const existingSnap = await rtdbApi.get(candidateRef);
+      if (!existingSnap.exists() || isRoomExpired(existingSnap.val())) {
+        code = candidate;
+        roomRef = candidateRef;
+        break;
+      }
+    }
+
+    if (!code || !roomRef) {
+      showLoadingError("Chưa tìm được mã phòng trống. Thử lại!");
+      return;
+    }
 
     hostRoomCode = code;
+    hostRoomRef = roomRef;
+    hostDisconnectArmed = false;
     hostCurrentRoundId = "r_" + Date.now();
     hostLockedRound = true;
     hostRoomStatus = "locked";
+    hostJoinLocked = false;
+    hostTeamCount = 0;
 
     await rtdbApi.set(roomRef, {
       ownerUid: authUser.uid,
       createdAt: rtdbApi.serverTimestamp(),
       status: "locked",
+      joinLocked: false,
       roundId: hostCurrentRoundId,
       winner: null
     });
+    syncHostEmptyCleanup();
 
-    lobbyView.classList.add("hidden");
-    hostView.classList.remove("hidden");
-
-    document.getElementById("hostRoomCode").textContent = `ID: ${code.slice(-6)}`;
+    document.getElementById("hostRoomCode").textContent = format6Digit(code);
     const joinUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}`;
-    document.getElementById("hostJoinUrl").textContent = joinUrl;
-    renderQRCode(document.getElementById("hostQr"), joinUrl, 210);
+    renderQRCode(document.getElementById("hostQr"), joinUrl, 220);
 
     const copyLinkBtn = document.getElementById("copyLinkBtn");
     copyLinkBtn.onclick = async () => {
       const ok = await copyTextSafe(joinUrl);
-      copyLinkBtn.textContent = ok ? "✅ Đã copy link" : "Không copy được";
-      setTimeout(() => (copyLinkBtn.textContent = "Copy Link"), 1500);
+      copyLinkBtn.textContent = ok ? "Đã copy" : "Lỗi copy";
+      setTimeout(() => (copyLinkBtn.textContent = "Copy link"), 1500);
     };
+
+    updateHostDynamicLayout();
+    showView("host");
 
     // Listen to teams
     const teamsRef = rtdbApi.ref(rtdb, `buzzer_rooms/${code}/teams`);
@@ -251,11 +267,13 @@ createRoomBtn.addEventListener("click", async () => {
       (snap) => {
         const data = snap.val() || {};
         const list = Object.values(data);
+        hostTeamCount = list.length;
         document.getElementById("teamCount").textContent = list.length;
+        syncHostEmptyCleanup();
+        updateHostDynamicLayout();
+
         const hostTeamList = document.getElementById("hostTeamList");
-        hostTeamList.innerHTML = list.length
-          ? ""
-          : `<div class="text-muted" style="font-size:0.88rem;">Chưa có đội nào vào phòng.</div>`;
+        hostTeamList.innerHTML = "";
         list.forEach((t) => {
           const div = document.createElement("div");
           div.className = "team-item";
@@ -264,7 +282,7 @@ createRoomBtn.addEventListener("click", async () => {
               <span class="color-dot" style="background:${t.color || "#3b82f6"}"></span>
               <strong>${escapeHtml(t.name)}</strong>
             </div>
-            <button class="btn btn-sm btn-ghost" data-kick="${t.id}" title="Xóa đội">✕</button>
+            <button class="btn btn-sm btn-surface" data-kick="${t.id}" aria-label="Xóa đội" style="padding:4px 8px;">✕</button>
           `;
           div.querySelector("[data-kick]").addEventListener("click", () => {
             rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${code}/teams/${t.id}`)).catch(() => {});
@@ -273,8 +291,7 @@ createRoomBtn.addEventListener("click", async () => {
         });
       },
       () => {
-        const hostTeamList = document.getElementById("hostTeamList");
-        hostTeamList.innerHTML = `<div class="text-muted" style="font-size:0.88rem;">Mất kết nối danh sách đội.</div>`;
+        showHostError("Mất kết nối danh sách đội.");
       }
     );
     hostUnsubs.push(unsubTeams);
@@ -288,21 +305,18 @@ createRoomBtn.addEventListener("click", async () => {
         renderHostState(room);
       },
       () => {
-        document.getElementById("winnerSub").textContent = "Mất kết nối tới Firebase. Kiểm tra mạng!";
+        showHostError("Mất kết nối tới phòng.");
       }
     );
     hostUnsubs.push(unsubRoom);
 
     watchPressesForRound(code, hostCurrentRoundId);
-  } catch (err) {
+  } catch (_) {
     hostRoomCode = null;
     clearHostListeners();
-    createError.textContent = "Không tạo được phòng. Thử lại sau nhé!";
-  } finally {
-    createRoomBtn.disabled = false;
-    createRoomBtn.textContent = "Tạo Phòng";
+    showLoadingError("Không tạo được phòng. Thử lại!");
   }
-});
+}
 
 function watchPressesForRound(code, roundId) {
   pressUnsubs.forEach((u) => typeof u === "function" && u());
@@ -318,36 +332,36 @@ function watchPressesForRound(code, roundId) {
     pressesQuery,
     async (snap) => {
       const items = [];
-      snap.forEach((child) => {
-        items.push(child.val());
-      });
+      snap.forEach((child) => items.push(child.val()));
       items.sort((a, b) => (a.ts || 0) - (b.ts || 0) || String(a.teamId || "").localeCompare(String(b.teamId || "")));
 
+      const logWrap = document.getElementById("pressLogWrap");
       const logEl = document.getElementById("pressLog");
       if (items.length === 0) {
-        logEl.innerHTML = `<div class="text-muted" style="font-size:0.9rem;">Chưa có đội nào bấm trong vòng này.</div>`;
+        logWrap.classList.add("hidden");
+        logEl.innerHTML = "";
         return;
       }
 
+      logWrap.classList.remove("hidden");
       const firstTs = items[0].ts || 0;
       logEl.innerHTML = "";
       items.forEach((p, idx) => {
-        const delta = idx === 0 ? "NHANH NHẤT" : `+${Math.max(0, (p.ts || 0) - firstTs)} ms`;
+        const delta = idx === 0 ? "Nhanh nhất" : `+${Math.max(0, (p.ts || 0) - firstTs)} ms`;
         const row = document.createElement("div");
         row.className = "team-item";
-        if (idx === 0) row.style.borderColor = "#fbbf24";
+        if (idx === 0) row.style.borderColor = "rgba(245, 158, 11, 0.7)";
         row.innerHTML = `
           <div style="display:flex;align-items:center;gap:8px;">
-            <span class="pill ${idx === 0 ? "pill-amber" : ""}">#${idx + 1}</span>
+            <span class="text-muted" style="font-size:0.82rem;font-weight:700;min-width:18px;">${idx + 1}</span>
             <span class="color-dot" style="background:${p.color || "#3b82f6"}"></span>
             <strong>${escapeHtml(p.teamName)}</strong>
           </div>
-          <span class="pill ${idx === 0 ? "pill-green" : ""}">${delta}</span>
+          <span class="text-muted" style="font-size:0.85rem;font-weight:${idx === 0 ? 700 : 500};">${delta}</span>
         `;
         logEl.appendChild(row);
       });
 
-      // Lock room immediately when first press is recorded
       if (!hostLockedRound && items[0]) {
         hostLockedRound = true;
         audioFX.playTing();
@@ -357,7 +371,7 @@ function watchPressesForRound(code, roundId) {
             winner: {
               teamId: items[0].teamId,
               teamName: items[0].teamName,
-              color: items[0].color || "#fbbf24",
+              color: items[0].color || "#f59e0b",
               ts: items[0].ts
             }
           });
@@ -367,51 +381,48 @@ function watchPressesForRound(code, roundId) {
       }
     },
     () => {
-      document.getElementById("pressLog").innerHTML = `<div class="text-muted" style="font-size:0.9rem;">Mất kết nối dữ liệu lượt bấm.</div>`;
+      showHostError("Mất kết nối lượt bấm.");
     }
   );
   pressUnsubs.push(unsub);
 }
 
 function renderHostState(room) {
-  const pill = document.getElementById("hostStatusPill");
+  const statusLabel = document.getElementById("hostStatusLabel");
   const banner = document.getElementById("winnerBanner");
-  const emoji = document.getElementById("winnerEmoji");
   const title = document.getElementById("winnerTitle");
   const sub = document.getElementById("winnerSub");
 
   hostRoomStatus = room.status;
+  hostJoinLocked = Boolean(room.joinLocked);
+  toggleJoinLockBtn.textContent = hostJoinLocked ? "Mở phòng" : "Khóa phòng";
+  toggleJoinLockBtn.className = hostJoinLocked ? "btn btn-sm btn-warning" : "btn btn-sm btn-surface";
+  updateHostDynamicLayout();
+
   banner.classList.remove("is-open", "has-winner");
+  sub.classList.add("hidden");
+  sub.textContent = "";
 
   if (room.status === "open") {
-    pill.className = "pill pill-green";
-    pill.textContent = "🟢 Đang mở";
-    toggleBuzzerBtn.className = "btn btn-danger btn-lg";
-    toggleBuzzerBtn.textContent = "Khóa Chuông";
+    statusLabel.textContent = "Đang mở";
+    toggleBuzzerBtn.className = "btn btn-danger btn-lg hero-action";
+    toggleBuzzerBtn.textContent = "Khóa chuông";
     banner.classList.add("is-open");
-    emoji.textContent = "⚡";
     title.style.color = "";
-    title.textContent = "ĐANG MỞ CHUÔNG";
-    sub.textContent = "Ai bấm nhanh nhất sẽ tự động khóa các máy khác.";
+    title.textContent = "Chờ bấm";
   } else if (room.winner) {
-    pill.className = "pill pill-amber";
-    pill.textContent = "🏆 Đã có đội bấm";
-    toggleBuzzerBtn.className = "btn btn-success btn-lg";
-    toggleBuzzerBtn.textContent = "Mở Chuông";
+    statusLabel.textContent = "Nhanh nhất";
+    toggleBuzzerBtn.className = "btn btn-success btn-lg hero-action";
+    toggleBuzzerBtn.textContent = "Câu tiếp";
     banner.classList.add("has-winner");
-    emoji.textContent = "🎉";
-    title.textContent = `${room.winner.teamName}`;
-    title.style.color = room.winner.color || "#fbbf24";
-    sub.textContent = "Giành quyền trả lời! Bấm “Mở Chuông” cho câu tiếp.";
+    title.textContent = room.winner.teamName;
+    title.style.color = room.winner.color || "#f59e0b";
   } else {
-    pill.className = "pill pill-red";
-    pill.textContent = "🔒 Đang khóa";
-    toggleBuzzerBtn.className = "btn btn-success btn-lg";
-    toggleBuzzerBtn.textContent = "Mở Chuông";
-    emoji.textContent = "🔔";
+    statusLabel.textContent = "Đang khóa";
+    toggleBuzzerBtn.className = "btn btn-success btn-lg hero-action";
+    toggleBuzzerBtn.textContent = "Mở chuông";
     title.style.color = "";
     title.textContent = "Sẵn sàng";
-    sub.textContent = "Bấm “Mở Chuông” khi đọc xong câu hỏi.";
   }
 }
 
@@ -429,7 +440,7 @@ async function openHostBuzzer() {
     document.getElementById("winnerTitle").style.color = "";
     watchPressesForRound(hostRoomCode, hostCurrentRoundId);
   } catch (_) {
-    document.getElementById("winnerSub").textContent = "Không mở được chuông. Kiểm tra mạng rồi thử lại!";
+    showHostError("Không mở được chuông. Thử lại!");
   }
 }
 
@@ -441,7 +452,7 @@ async function lockHostBuzzer() {
       status: "locked"
     });
   } catch (_) {
-    document.getElementById("winnerSub").textContent = "Không khóa được chuông. Kiểm tra mạng rồi thử lại!";
+    showHostError("Không khóa được chuông. Thử lại!");
   }
 }
 
@@ -450,18 +461,35 @@ toggleBuzzerBtn.addEventListener("click", () => {
   else openHostBuzzer();
 });
 
+toggleJoinLockBtn.addEventListener("click", async () => {
+  if (!hostRoomCode) return;
+  const nextLocked = !hostJoinLocked;
+  toggleJoinLockBtn.disabled = true;
+  try {
+    await rtdbApi.update(rtdbApi.ref(rtdb, `buzzer_rooms/${hostRoomCode}`), {
+      joinLocked: nextLocked
+    });
+  } catch (_) {
+    showHostError("Không đổi được khóa phòng. Thử lại!");
+  } finally {
+    toggleJoinLockBtn.disabled = false;
+  }
+});
+
 document.getElementById("closeRoomBtn").addEventListener("click", async () => {
   if (!hostRoomCode) return;
-  if (!confirm("Xóa phòng chuông này?")) return;
-  await rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${hostRoomCode}`));
+  if (!confirm("Đóng phòng và thoát?")) return;
+  const oldCode = hostRoomCode;
   clearHostListeners();
   hostRoomCode = null;
-  hostView.classList.add("hidden");
-  lobbyView.classList.remove("hidden");
+  hostRoomRef = null;
+  hostDisconnectArmed = false;
+  await rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${oldCode}`)).catch(() => {});
+  window.location.href = "../../index.html";
 });
 
 // ============================================================
-// PLAYER LOGIC
+// PLAYER LOGIC (Direct auto-join on QR scan, no form needed)
 // ============================================================
 let playerRoomCode = null;
 let playerId = null;
@@ -471,67 +499,99 @@ let playerHasPressedThisRound = false;
 let playerWinSoundRoundId = null;
 let playerUnsub = null;
 
-joinRoomBtn.addEventListener("click", async () => {
-  joinError.textContent = "";
+function pickAutoTeamName(existingTeams) {
+  let saved = "";
+  try {
+    saved = (localStorage.getItem(TEAM_NAME_STORAGE_KEY) || "").trim();
+  } catch (_) {}
+
+  const existingNames = new Set(existingTeams.map((t) => (t.name || "").trim().toLowerCase()));
+  if (saved) {
+    if (!existingNames.has(saved.toLowerCase())) return saved;
+    let suffix = 2;
+    while (existingNames.has(`${saved} (${suffix})`.toLowerCase())) suffix++;
+    return `${saved} (${suffix})`;
+  }
+
+  let n = 1;
+  while (existingNames.has(`đội ${n}`)) n++;
+  return `Đội ${n}`;
+}
+
+async function joinRoomByCode(rawCode, { fromManual = false } = {}) {
+  const code = extractRoomCode(rawCode);
+  if (!code) {
+    if (fromManual) {
+      joinError.textContent = "Mã phòng gồm 6 chữ số.";
+      joinCodeInput.focus();
+    } else {
+      showLoadingError("Link phòng không hợp lệ.");
+    }
+    return;
+  }
 
   if (!rtdbOk) {
-    joinError.textContent = "Chưa cấu hình Firebase RTDB!";
+    rtdbWarning.classList.remove("hidden");
+    if (fromManual) joinError.textContent = "Chưa cấu hình Firebase RTDB.";
+    else showLoadingError("Chưa cấu hình Firebase RTDB.");
     return;
   }
 
-  const code = extractRoomId(joinCodeInput.value);
-  const name = teamNameInput.value.trim();
-  if (!code) {
-    joinError.textContent = "Quét mã QR hoặc dán link phòng hợp lệ nhé.";
-    joinCodeInput.focus();
-    return;
-  }
-  if (!name) {
-    joinError.textContent = "Nhập tên đội của bạn nhé.";
-    teamNameInput.focus();
-    return;
+  if (fromManual) {
+    joinError.textContent = "";
+    joinRoomBtn.disabled = true;
+    joinRoomBtn.textContent = "Đang vào...";
+  } else {
+    showLoading("Đang vào phòng...");
   }
 
-  joinRoomBtn.disabled = true;
-  joinRoomBtn.textContent = "Đang vào...";
   try {
     const authUser = await requireAnonUser();
     if (!authUser) {
-      joinError.textContent = "Không kết nối được xác thực Firebase. Thử tải lại trang!";
+      const msg = "Không kết nối được xác thực Firebase.";
+      if (fromManual) joinError.textContent = msg;
+      else showLoadingError(msg);
       return;
     }
 
     const roomRef = rtdbApi.ref(rtdb, `buzzer_rooms/${code}`);
     const snap = await rtdbApi.get(roomRef);
     if (!snap.exists()) {
-      joinError.textContent = `Không tìm thấy phòng ${code}. Kiểm tra lại mã phòng!`;
+      const msg = "Không tìm thấy phòng.";
+      if (fromManual) joinError.textContent = msg;
+      else showLoadingError(msg);
       return;
     }
     const roomData = snap.val();
     if (isRoomExpired(roomData)) {
-      joinError.textContent = `Phòng ${code} đã hết hạn (> 24 giờ). Hãy nhờ Quản trò tạo phòng mới!`;
+      const msg = "Phòng đã hết hạn.";
+      if (fromManual) joinError.textContent = msg;
+      else showLoadingError(msg);
+      return;
+    }
+    if (roomData.joinLocked) {
+      const msg = "Phòng đã khóa.";
+      if (fromManual) joinError.textContent = msg;
+      else showLoadingError(msg);
       return;
     }
 
-    try {
-      localStorage.setItem(TEAM_NAME_STORAGE_KEY, name);
-    } catch (_) {}
+    // If user previously auto-created an empty host room, clean it up when switching to player
+    if (hostRoomCode && hostRoomCode !== code && hostTeamCount === 0) {
+      const emptyCode = hostRoomCode;
+      clearHostListeners();
+      hostRoomCode = null;
+      hostRoomRef = null;
+      hostDisconnectArmed = false;
+      rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${emptyCode}`)).catch(() => {});
+    }
 
     const existingTeams = Object.values(roomData.teams || {});
     const usedColors = new Set(existingTeams.map((t) => t.color).filter(Boolean));
     selectedColor = pickUniqueColor(usedColors);
 
-    // Avoid confusing duplicate names without bouncing the player back
-    const existingNames = new Set(existingTeams.map((t) => (t.name || "").trim().toLowerCase()));
-    let finalName = name;
-    if (existingNames.has(finalName.toLowerCase())) {
-      let suffix = 2;
-      while (existingNames.has(`${name} (${suffix})`.toLowerCase())) suffix++;
-      finalName = `${name} (${suffix})`;
-    }
-
     playerRoomCode = code;
-    playerName = finalName;
+    playerName = pickAutoTeamName(existingTeams);
     playerId = "t_" + Math.random().toString(36).slice(2, 10);
     playerRoundId = null;
     playerHasPressedThisRound = false;
@@ -547,18 +607,16 @@ joinRoomBtn.addEventListener("click", async () => {
     });
     rtdbApi.onDisconnect(teamRef).remove();
 
-    lobbyView.classList.add("hidden");
-    playerView.classList.remove("hidden");
-    document.getElementById("playerRoomLabel").textContent = code.length > 8 ? code.slice(-6) : code;
     document.getElementById("playerTeamLabel").textContent = playerName;
     playerColorDot.style.background = selectedColor;
+    showView("player");
 
     playerUnsub = rtdbApi.onValue(
       roomRef,
       (roomSnap) => {
         const room = roomSnap.val();
         if (!room) {
-          alert("Quản trò đã đóng phòng!");
+          alert("Phòng đã đóng.");
           leavePlayerRoom();
           return;
         }
@@ -569,19 +627,39 @@ joinRoomBtn.addEventListener("click", async () => {
         renderPlayerState(room);
       },
       () => {
-        document.getElementById("playerSubMsg").textContent = "Mất kết nối tới phòng. Kiểm tra mạng!";
+        document.getElementById("playerSubMsg").textContent = "Mất kết nối tới phòng.";
       }
     );
-  } catch (err) {
-    joinError.textContent = "Không vào được phòng. Thử lại nhé!";
+  } catch (_) {
+    const msg = "Không vào được phòng. Thử lại!";
+    if (fromManual) joinError.textContent = msg;
+    else showLoadingError(msg);
   } finally {
-    joinRoomBtn.disabled = false;
-    joinRoomBtn.textContent = "Vào Phòng";
+    if (fromManual) {
+      joinRoomBtn.disabled = false;
+      joinRoomBtn.textContent = "Vào phòng";
+    }
   }
+}
+
+renameTeamBtn.addEventListener("click", async () => {
+  if (!playerRoomCode || !playerId) return;
+  const next = prompt("Tên đội:", playerName);
+  if (next === null) return;
+  const trimmed = next.trim().slice(0, 24);
+  if (!trimmed || trimmed === playerName) return;
+
+  playerName = trimmed;
+  document.getElementById("playerTeamLabel").textContent = playerName;
+  try {
+    localStorage.setItem(TEAM_NAME_STORAGE_KEY, playerName);
+  } catch (_) {}
+  await rtdbApi.update(rtdbApi.ref(rtdb, `buzzer_rooms/${playerRoomCode}/teams/${playerId}`), {
+    name: playerName
+  }).catch(() => {});
 });
 
 function renderPlayerState(room) {
-  const icon = document.getElementById("buzzerIcon");
   const text = document.getElementById("buzzerText");
   const sub = document.getElementById("playerSubMsg");
 
@@ -591,9 +669,8 @@ function renderPlayerState(room) {
     giantBuzzerBtn.disabled = true;
     if (room.winner.teamId === playerId) {
       giantBuzzerBtn.classList.add("state-won");
-      icon.textContent = "🎉";
-      text.textContent = "BẠN TRƯỚC!";
-      sub.textContent = "Trả lời ngay!";
+      text.textContent = "TRƯỚC";
+      sub.textContent = "";
       if (playerWinSoundRoundId !== room.roundId) {
         playerWinSoundRoundId = room.roundId;
         audioFX.playTing();
@@ -601,9 +678,8 @@ function renderPlayerState(room) {
       }
     } else {
       giantBuzzerBtn.classList.add("state-locked");
-      icon.textContent = "🔒";
       text.textContent = "ĐÃ KHÓA";
-      sub.textContent = `${room.winner.teamName} nhanh hơn!`;
+      sub.textContent = room.winner.teamName;
     }
     return;
   }
@@ -611,20 +687,17 @@ function renderPlayerState(room) {
   if (room.status === "open" && !playerHasPressedThisRound) {
     giantBuzzerBtn.disabled = false;
     giantBuzzerBtn.classList.add("state-open");
-    icon.textContent = "🔔";
-    text.textContent = "BẤM NGAY!";
+    text.textContent = "BẤM";
     sub.textContent = "";
   } else if (playerHasPressedThisRound) {
     giantBuzzerBtn.disabled = true;
     giantBuzzerBtn.classList.add("state-waiting");
-    icon.textContent = "⏳";
     text.textContent = "ĐÃ BẤM";
-    sub.textContent = "Đang chốt thứ tự...";
+    sub.textContent = "";
   } else {
     giantBuzzerBtn.disabled = true;
     giantBuzzerBtn.classList.add("state-waiting");
-    icon.textContent = "⏳";
-    text.textContent = "CHỜ MỞ";
+    text.textContent = "CHỜ";
     sub.textContent = "";
   }
 }
@@ -648,11 +721,10 @@ async function triggerPlayerPress() {
     playerHasPressedThisRound = false;
     giantBuzzerBtn.classList.remove("is-pressed");
     giantBuzzerBtn.disabled = false;
-    document.getElementById("playerSubMsg").textContent = "Lỗi mạng khi bấm — chạm lại ngay!";
+    document.getElementById("playerSubMsg").textContent = "Lỗi mạng — chạm lại!";
   }
 }
 
-// Instant response on touch/mouse down without double-firing click
 giantBuzzerBtn.addEventListener("pointerdown", (e) => {
   if (giantBuzzerBtn.disabled) return;
   e.preventDefault();
@@ -660,25 +732,7 @@ giantBuzzerBtn.addEventListener("pointerdown", (e) => {
 });
 
 giantBuzzerBtn.addEventListener("click", (e) => {
-  if (e.detail === 0) triggerPlayerPress(); // keyboard activation
-});
-
-// Keyboard shortcuts: Space for host toggle; Space/Enter for player buzz
-document.addEventListener("keydown", (e) => {
-  const el = document.activeElement;
-  const tag = (el?.tagName || "").toLowerCase();
-  if (tag === "input" || tag === "textarea" || tag === "select" || tag === "button" || tag === "a") return;
-  if (e.repeat) return;
-
-  if (hostRoomCode && e.code === "Space") {
-    e.preventDefault();
-    toggleBuzzerBtn.click();
-  } else if (playerRoomCode && (e.code === "Space" || e.code === "Enter")) {
-    if (!giantBuzzerBtn.disabled) {
-      e.preventDefault();
-      triggerPlayerPress();
-    }
-  }
+  if (e.detail === 0) triggerPlayerPress();
 });
 
 function leavePlayerRoom() {
@@ -693,22 +747,98 @@ function leavePlayerRoom() {
   playerRoundId = null;
   playerHasPressedThisRound = false;
   playerWinSoundRoundId = null;
-  playerView.classList.add("hidden");
-  lobbyView.classList.remove("hidden");
+
+  // Return cleanly to host room or clear URL param and create fresh room
+  if (window.location.search.includes("room=")) {
+    window.history.replaceState({}, "", window.location.pathname);
+  }
+  createHostRoomAuto();
 }
 
 document.getElementById("leaveRoomBtn").addEventListener("click", () => {
-  if (confirm("Rời phòng Bấm Chuông?")) leavePlayerRoom();
+  if (confirm("Rời phòng?")) leavePlayerRoom();
 });
 
-document.querySelector('a[href="../../index.html"]')?.addEventListener("click", (e) => {
-  if ((hostRoomCode || playerRoomCode) && !confirm("Đang trong phòng Bấm Chuông. Bạn có chắc muốn thoát?")) {
+// Manual join fallback controls
+showManualJoinBtn.addEventListener("click", () => {
+  joinError.textContent = "";
+  joinCodeInput.value = "";
+  showView("manual");
+  setTimeout(() => joinCodeInput.focus(), 40);
+});
+
+openManualFromErrorBtn.addEventListener("click", () => {
+  joinError.textContent = "";
+  joinCodeInput.value = "";
+  showView("manual");
+  setTimeout(() => joinCodeInput.focus(), 40);
+});
+
+cancelManualJoinBtn.addEventListener("click", () => {
+  if (hostRoomCode) showView("host");
+  else createHostRoomAuto();
+});
+
+joinCodeInput.addEventListener("input", () => {
+  const digits = joinCodeInput.value.replace(/\D/g, "").slice(0, 6);
+  if (joinCodeInput.value !== digits) joinCodeInput.value = digits;
+  joinError.textContent = "";
+});
+
+joinCodeInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
     e.preventDefault();
+    joinRoomBtn.click();
+  }
+});
+
+joinRoomBtn.addEventListener("click", () => {
+  joinRoomByCode(joinCodeInput.value, { fromManual: true });
+});
+
+retryInitBtn.addEventListener("click", () => {
+  const roomFromUrl = new URLSearchParams(window.location.search).get("room");
+  if (roomFromUrl) joinRoomByCode(roomFromUrl);
+  else createHostRoomAuto();
+});
+
+// Keyboard shortcuts: Space for host toggle; Space/Enter for player buzz
+document.addEventListener("keydown", (e) => {
+  const el = document.activeElement;
+  const tag = (el?.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select" || tag === "button" || tag === "a") return;
+  if (e.repeat) return;
+
+  if (hostRoomCode && hostTeamCount > 0 && e.code === "Space") {
+    e.preventDefault();
+    toggleBuzzerBtn.click();
+  } else if (playerRoomCode && (e.code === "Space" || e.code === "Enter")) {
+    if (!giantBuzzerBtn.disabled) {
+      e.preventDefault();
+      triggerPlayerPress();
+    }
+  }
+});
+
+document.querySelector('a[href="../../index.html"]')?.addEventListener("click", async (e) => {
+  if ((hostRoomCode && hostTeamCount > 0) || playerRoomCode) {
+    if (!confirm("Đang trong phòng. Thoát?")) e.preventDefault();
+    return;
+  }
+  if (hostRoomCode && hostTeamCount === 0 && rtdbOk) {
+    e.preventDefault();
+    const emptyCode = hostRoomCode;
+    clearHostListeners();
+    hostRoomCode = null;
+    hostRoomRef = null;
+    hostDisconnectArmed = false;
+    await rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${emptyCode}`)).catch(() => {});
+    window.location.href = "../../index.html";
   }
 });
 
 window.addEventListener("beforeunload", (e) => {
-  if (hostRoomCode || playerRoomCode) {
+  if ((hostRoomCode && hostTeamCount > 0) || playerRoomCode) {
     e.preventDefault();
     e.returnValue = "";
   }
@@ -720,4 +850,14 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+// ============================================================
+// BOOT: ?room= -> auto-join player | no param -> auto-create host room
+// ============================================================
+const bootRoom = new URLSearchParams(window.location.search).get("room");
+if (bootRoom) {
+  joinRoomByCode(bootRoom);
+} else {
+  createHostRoomAuto();
 }

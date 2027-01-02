@@ -6,7 +6,7 @@
         ".write": "auth != null && $roomCode.matches(/^[A-Za-z0-9_-]{4,64}$/) && (!data.exists() || data.child('ownerUid').val() === auth.uid || (now - data.child('createdAt').val()) > 86400000)",
         "teams": {
           "$teamId": {
-            ".write": "auth != null && $roomCode.matches(/^[A-Za-z0-9_-]{4,64}$/) && (data.parent().parent().child('ownerUid').val() === auth.uid || !data.exists() || data.child('uid').val() === auth.uid)"
+            ".write": "auth != null && $roomCode.matches(/^[A-Za-z0-9_-]{4,64}$/) && (data.parent().parent().child('ownerUid').val() === auth.uid || data.child('uid').val() === auth.uid || (!data.exists() && data.parent().parent().child('joinLocked').val() !== true))"
           }
         },
         "presses": {
