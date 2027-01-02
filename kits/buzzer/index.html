@@ -25,15 +25,6 @@
     .btn-surface:active {
       transform: scale(0.97);
     }
-    .btn-surface-danger {
-      color: #ef4444;
-      border-color: rgba(239, 68, 68, 0.35);
-      background: rgba(239, 68, 68, 0.06);
-    }
-    .btn-surface-danger:hover {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.55);
-    }
 
     .room-code-6 {
       font-size: clamp(1.5rem, 4vw, 2.1rem);
@@ -162,6 +153,9 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
+    }
+    .btn-row.is-single {
+      grid-template-columns: 1fr;
     }
 
     /* Manual join fallback card */
@@ -303,7 +297,7 @@
           <div id="qrSection">
             <div id="hostQr" class="qr-box"></div>
             <div id="hostRoomCode" class="room-code-6">000 000</div>
-            <div class="btn-row mt-2">
+            <div id="qrActionsRow" class="btn-row mt-2">
               <button id="copyLinkBtn" type="button" class="btn btn-sm btn-surface">Copy link</button>
               <button id="showManualJoinBtn" type="button" class="btn btn-sm btn-surface">Vào bằng mã</button>
             </div>
@@ -317,7 +311,6 @@
               <button id="toggleJoinLockBtn" type="button" class="btn btn-sm btn-surface">Khóa phòng</button>
             </div>
             <div id="hostTeamList" class="team-list"></div>
-            <button id="closeRoomBtn" type="button" class="btn btn-sm btn-surface btn-surface-danger mt-2" style="width:100%;">Đóng phòng</button>
           </div>
         </div>
 

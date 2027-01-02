@@ -133,16 +133,18 @@ let hostLockedRound = false;
 let hostRoomStatus = "locked";
 let hostJoinLocked = false;
 let hostTeamCount = 0;
+let hostEverHadTeam = false;
 let hostUnsubs = [];
 let pressUnsubs = [];
 
 function syncHostEmptyCleanup() {
   if (!hostRoomRef || !rtdbOk) return;
   const od = rtdbApi.onDisconnect(hostRoomRef);
-  if (hostTeamCount === 0 && !hostDisconnectArmed) {
+  // Only auto-remove via onDisconnect if nobody has ever joined this room
+  if (!hostEverHadTeam && hostTeamCount === 0 && !hostDisconnectArmed) {
     hostDisconnectArmed = true;
     od.remove().catch(() => {});
-  } else if (hostTeamCount > 0 && hostDisconnectArmed) {
+  } else if (hostEverHadTeam && hostDisconnectArmed) {
     hostDisconnectArmed = false;
     od.cancel().catch(() => {});
   }
@@ -181,6 +183,9 @@ function updateHostDynamicLayout() {
   hostLayout.classList.toggle("is-empty", !hasTeams);
   teamsSection.classList.toggle("hidden", !hasTeams);
   hostMainPanel.classList.toggle("hidden", !hasTeams);
+  // Hide "Vào bằng mã" once any team has joined this host room (even if they later leave)
+  showManualJoinBtn.classList.toggle("hidden", hostEverHadTeam);
+  document.getElementById("qrActionsRow").classList.toggle("is-single", hostEverHadTeam);
   // When room is locked and teams are already playing, tuck QR away to reduce clutter
   qrSection.classList.toggle("hidden", hasTeams && hostJoinLocked);
 }
@@ -235,6 +240,7 @@ async function createHostRoomAuto() {
     hostRoomStatus = "locked";
     hostJoinLocked = false;
     hostTeamCount = 0;
+    hostEverHadTeam = false;
 
     await rtdbApi.set(roomRef, {
       ownerUid: authUser.uid,
@@ -268,6 +274,7 @@ async function createHostRoomAuto() {
         const data = snap.val() || {};
         const list = Object.values(data);
         hostTeamCount = list.length;
+        if (hostTeamCount > 0) hostEverHadTeam = true;
         document.getElementById("teamCount").textContent = list.length;
         syncHostEmptyCleanup();
         updateHostDynamicLayout();
@@ -285,7 +292,11 @@ async function createHostRoomAuto() {
             <button class="btn btn-sm btn-surface" data-kick="${t.id}" aria-label="Xóa đội" style="padding:4px 8px;">✕</button>
           `;
           div.querySelector("[data-kick]").addEventListener("click", () => {
+            if (!confirm(`Xóa "${t.name}" khỏi phòng?`)) return;
             rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${code}/teams/${t.id}`)).catch(() => {});
+            if (t.uid) {
+              rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${code}/allowedUids/${t.uid}`)).catch(() => {});
+            }
           });
           hostTeamList.appendChild(div);
         });
@@ -476,18 +487,6 @@ toggleJoinLockBtn.addEventListener("click", async () => {
   }
 });
 
-document.getElementById("closeRoomBtn").addEventListener("click", async () => {
-  if (!hostRoomCode) return;
-  if (!confirm("Đóng phòng và thoát?")) return;
-  const oldCode = hostRoomCode;
-  clearHostListeners();
-  hostRoomCode = null;
-  hostRoomRef = null;
-  hostDisconnectArmed = false;
-  await rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${oldCode}`)).catch(() => {});
-  window.location.href = "../../index.html";
-});
-
 // ============================================================
 // PLAYER LOGIC (Direct auto-join on QR scan, no form needed)
 // ============================================================
@@ -569,7 +568,8 @@ async function joinRoomByCode(rawCode, { fromManual = false } = {}) {
       else showLoadingError(msg);
       return;
     }
-    if (roomData.joinLocked) {
+    const isReturningMember = Boolean(roomData.allowedUids && roomData.allowedUids[authUser.uid]);
+    if (roomData.joinLocked && !isReturningMember) {
       const msg = "Phòng đã khóa.";
       if (fromManual) joinError.textContent = msg;
       else showLoadingError(msg);
@@ -587,15 +587,21 @@ async function joinRoomByCode(rawCode, { fromManual = false } = {}) {
     }
 
     const existingTeams = Object.values(roomData.teams || {});
-    const usedColors = new Set(existingTeams.map((t) => t.color).filter(Boolean));
-    selectedColor = pickUniqueColor(usedColors);
+    const myExistingTeam = roomData.teams && roomData.teams[authUser.uid];
+    const usedColors = new Set(existingTeams.filter((t) => t.id !== authUser.uid).map((t) => t.color).filter(Boolean));
+    selectedColor = myExistingTeam?.color || pickUniqueColor(usedColors);
 
     playerRoomCode = code;
-    playerName = pickAutoTeamName(existingTeams);
-    playerId = "t_" + Math.random().toString(36).slice(2, 10);
+    playerName = myExistingTeam?.name || pickAutoTeamName(existingTeams.filter((t) => t.id !== authUser.uid));
+    playerId = authUser.uid;
     playerRoundId = null;
     playerHasPressedThisRound = false;
     playerWinSoundRoundId = null;
+
+    // Remember this uid in allowedUids so turning off screen / closing tab can rejoin even if room is locked
+    if (!isReturningMember && !roomData.joinLocked) {
+      await rtdbApi.set(rtdbApi.ref(rtdb, `buzzer_rooms/${code}/allowedUids/${authUser.uid}`), true).catch(() => {});
+    }
 
     const teamRef = rtdbApi.ref(rtdb, `buzzer_rooms/${code}/teams/${playerId}`);
     await rtdbApi.set(teamRef, {
@@ -603,9 +609,20 @@ async function joinRoomByCode(rawCode, { fromManual = false } = {}) {
       uid: authUser.uid,
       name: playerName,
       color: selectedColor,
-      joinedAt: rtdbApi.serverTimestamp()
+      joinedAt: myExistingTeam?.joinedAt || rtdbApi.serverTimestamp()
     });
     rtdbApi.onDisconnect(teamRef).remove();
+
+    // If student rejoined mid-round after already pressing, restore pressed state
+    if (roomData.roundId) {
+      const pressSnap = await rtdbApi.get(
+        rtdbApi.ref(rtdb, `buzzer_rooms/${code}/presses/${roomData.roundId}/${playerId}`)
+      ).catch(() => null);
+      if (pressSnap && pressSnap.exists()) {
+        playerRoundId = roomData.roundId;
+        playerHasPressedThisRound = true;
+      }
+    }
 
     document.getElementById("playerTeamLabel").textContent = playerName;
     playerColorDot.style.background = selectedColor;
@@ -618,6 +635,20 @@ async function joinRoomByCode(rawCode, { fromManual = false } = {}) {
         if (!room) {
           alert("Phòng đã đóng.");
           leavePlayerRoom();
+          return;
+        }
+        // Detect if host kicked this team using the existing room snapshot (0 extra listeners/bytes)
+        if (playerId && !(room.teams && room.teams[playerId])) {
+          if (playerUnsub) playerUnsub();
+          playerUnsub = null;
+          playerRoomCode = null;
+          playerId = null;
+          playerName = null;
+          playerRoundId = null;
+          playerHasPressedThisRound = false;
+          playerWinSoundRoundId = null;
+          giantBuzzerBtn.disabled = true;
+          showLoadingError("Bạn đã bị mời khỏi phòng.");
           return;
         }
         if (room.roundId !== playerRoundId) {
@@ -740,6 +771,9 @@ function leavePlayerRoom() {
   playerUnsub = null;
   if (playerRoomCode && playerId && rtdbOk) {
     rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${playerRoomCode}/teams/${playerId}`)).catch(() => {});
+    if (currentAuthUid) {
+      rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${playerRoomCode}/allowedUids/${currentAuthUid}`)).catch(() => {});
+    }
   }
   playerRoomCode = null;
   playerId = null;
@@ -821,19 +855,23 @@ document.addEventListener("keydown", (e) => {
 });
 
 document.querySelector('a[href="../../index.html"]')?.addEventListener("click", async (e) => {
-  if ((hostRoomCode && hostTeamCount > 0) || playerRoomCode) {
-    if (!confirm("Đang trong phòng. Thoát?")) e.preventDefault();
-    return;
-  }
-  if (hostRoomCode && hostTeamCount === 0 && rtdbOk) {
+  if (hostRoomCode && rtdbOk) {
+    if (hostTeamCount > 0 && !confirm("Đóng phòng và thoát?")) {
+      e.preventDefault();
+      return;
+    }
     e.preventDefault();
-    const emptyCode = hostRoomCode;
+    const oldCode = hostRoomCode;
     clearHostListeners();
     hostRoomCode = null;
     hostRoomRef = null;
     hostDisconnectArmed = false;
-    await rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${emptyCode}`)).catch(() => {});
+    await rtdbApi.remove(rtdbApi.ref(rtdb, `buzzer_rooms/${oldCode}`)).catch(() => {});
     window.location.href = "../../index.html";
+    return;
+  }
+  if (playerRoomCode && !confirm("Rời phòng và thoát?")) {
+    e.preventDefault();
   }
 });
 
