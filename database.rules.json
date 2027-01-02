@@ -2,8 +2,20 @@
   "rules": {
     "buzzer_rooms": {
       "$roomCode": {
-        ".read": "auth != null && $roomCode.matches(/^[0-9]{4}$/)",
-        ".write": "auth != null && $roomCode.matches(/^[0-9]{4}$/)"
+        ".read": "auth != null && $roomCode.matches(/^[A-Za-z0-9_-]{4,64}$/)",
+        ".write": "auth != null && $roomCode.matches(/^[A-Za-z0-9_-]{4,64}$/) && (!data.exists() || data.child('ownerUid').val() === auth.uid || (now - data.child('createdAt').val()) > 86400000)",
+        "teams": {
+          "$teamId": {
+            ".write": "auth != null && $roomCode.matches(/^[A-Za-z0-9_-]{4,64}$/) && (data.parent().parent().child('ownerUid').val() === auth.uid || !data.exists() || data.child('uid').val() === auth.uid)"
+          }
+        },
+        "presses": {
+          "$roundId": {
+            "$teamId": {
+              ".write": "auth != null && $roomCode.matches(/^[A-Za-z0-9_-]{4,64}$/) && (!data.exists() || data.child('uid').val() === auth.uid)"
+            }
+          }
+        }
       }
     }
   }

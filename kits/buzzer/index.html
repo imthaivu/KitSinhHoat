@@ -34,11 +34,59 @@
     }
     .host-layout {
       display: grid;
-      grid-template-columns: 320px minmax(0, 1fr);
+      grid-template-columns: 300px minmax(0, 1fr);
       gap: 18px;
+      align-items: start;
     }
     @media (max-width: 860px) {
-      .host-layout { grid-template-columns: 1fr; }
+      .host-layout {
+        grid-template-columns: 1fr;
+      }
+      .host-main-panel {
+        order: -1;
+      }
+    }
+    .lobby-qr-mode {
+      max-width: 420px;
+      margin: 0 auto;
+      grid-template-columns: 1fr;
+    }
+    .qr-room-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-weight: 800;
+      letter-spacing: 2px;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+    }
+    .link-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.88rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .shortcut-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 0.75rem;
+      font-weight: 700;
     }
     .winner-banner {
       padding: 28px 20px;
@@ -127,7 +175,8 @@
       box-shadow: 0 18px 0 #5c0f0f, 0 0 50px rgba(239, 68, 68, 0.65);
       animation: pulseReady 1.2s infinite;
     }
-    .giant-buzzer.state-open:active {
+    .giant-buzzer.state-open:active,
+    .giant-buzzer.state-open.is-pressed {
       transform: translateY(12px);
       box-shadow: 0 6px 0 #5c0f0f, 0 0 30px rgba(239, 68, 68, 0.8);
     }
@@ -144,22 +193,6 @@
     @keyframes pulseReady {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.03); }
-    }
-    .color-picker {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .color-opt {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 3px solid transparent;
-      cursor: pointer;
-    }
-    .color-opt.selected {
-      border-color: #fff;
-      transform: scale(1.15);
     }
   </style>
 </head>
@@ -185,20 +218,28 @@
 
     <!-- Màn hình chọn vai trò -->
     <section id="lobbyView" class="mode-grid">
-      <div class="panel">
+      <div id="hostEntryCard" class="panel">
         <h2 style="margin-top:0;">Quản Trò</h2>
-        <button id="createRoomBtn" class="btn btn-primary btn-lg" style="width:100%;margin-top:12px;">Tạo Phòng</button>
+        <p class="text-muted" style="margin:6px 0 14px;font-size:0.92rem;">Tạo phòng mới để lấy mã QR cho các đội.</p>
+        <button id="createRoomBtn" class="btn btn-primary btn-lg" style="width:100%;">Tạo Phòng</button>
+        <div id="createError" style="color:#fca5a5;font-size:0.9rem;margin-top:8px;"></div>
       </div>
 
-      <div class="panel">
+      <div id="playerEntryCard" class="panel">
         <h2 style="margin-top:0;">Đội Chơi</h2>
-        <div class="field">
-          <label for="joinCodeInput">Mã phòng</label>
-          <input id="joinCodeInput" class="input" type="text" inputmode="numeric" maxlength="4" placeholder="0000" style="font-size:1.3rem;font-weight:800;letter-spacing:4px;text-align:center;">
+        <div id="qrRoomBadgeWrap" class="hidden" style="margin-bottom:14px;">
+          <div class="qr-room-chip" style="letter-spacing:0.5px;margin-bottom:0;">
+            <span>📷 Đã quét phòng</span>
+          </div>
+          <button id="changeRoomBtn" type="button" class="link-btn" style="margin-left:10px;">Nhập link khác</button>
+        </div>
+        <div id="joinCodeField" class="field">
+          <label for="joinCodeInput">Link hoặc mã phòng</label>
+          <input id="joinCodeInput" class="input" type="text" autocomplete="off" placeholder="Dán link phòng được gửi" style="font-size:0.98rem;">
         </div>
         <div class="field">
           <label for="teamNameInput">Tên đội</label>
-          <input id="teamNameInput" class="input" type="text" maxlength="24" placeholder="Tên đội">
+          <input id="teamNameInput" class="input" type="text" autocomplete="nickname" maxlength="24" placeholder="Ví dụ: Đội Xanh">
         </div>
         <button id="joinRoomBtn" class="btn btn-success btn-lg" style="width:100%;">Vào Phòng</button>
         <div id="joinError" style="color:#fca5a5;font-size:0.9rem;margin-top:8px;"></div>
@@ -209,12 +250,12 @@
     <section id="hostView" class="hidden">
       <div class="host-layout">
         <div class="panel" style="text-align:center;">
-          <div class="text-muted" style="font-size:0.9rem;">MÃ PHÒNG</div>
-          <div id="hostRoomCode" class="room-code-big">0000</div>
+          <div class="text-muted" style="font-size:0.85rem;margin-bottom:10px;">QUÉT QR ĐỂ VÀO PHÒNG</div>
           <div class="mt-2 mb-2">
             <div id="hostQr" class="qr-box"></div>
           </div>
-          <div class="text-muted" style="font-size:0.82rem;word-break:break-all;" id="hostJoinUrl"></div>
+          <div id="hostRoomCode" class="text-muted" style="font-size:0.78rem;font-family:monospace;margin-top:6px;"></div>
+          <div class="text-muted hidden" style="font-size:0.8rem;word-break:break-all;" id="hostJoinUrl"></div>
           <button id="copyLinkBtn" class="btn btn-sm mt-2" style="width:100%;">Copy Link</button>
           <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -224,19 +265,18 @@
           <button id="closeRoomBtn" class="btn btn-danger btn-sm mt-2" style="width:100%;">Đóng Phòng</button>
         </div>
 
-        <div class="panel" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="panel host-main-panel" style="display:flex;flex-direction:column;gap:16px;">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
-            <span id="hostStatusPill" class="pill pill-amber">⏸️ Đang khóa chuông</span>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <button id="openBuzzerBtn" class="btn btn-success btn-lg">Mở Chuông</button>
-              <button id="lockBuzzerBtn" class="btn btn-danger">Khóa</button>
+            <span id="hostStatusPill" class="pill pill-red">🔒 Đang khóa</span>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <button id="toggleBuzzerBtn" class="btn btn-success btn-lg">Mở Chuông</button>
             </div>
           </div>
 
           <div id="winnerBanner" class="winner-banner">
             <div id="winnerEmoji" style="font-size:3.5rem;">🔔</div>
-            <h2 id="winnerTitle" style="margin:8px 0 4px;font-size:clamp(1.5rem,3vw,2.4rem);">Bấm "Mở Chuông" để bắt đầu</h2>
-            <p id="winnerSub" class="text-muted" style="margin:0;"></p>
+            <h2 id="winnerTitle" style="margin:8px 0 4px;font-size:clamp(1.5rem,3vw,2.4rem);">Sẵn sàng</h2>
+            <p id="winnerSub" class="text-muted" style="margin:0;">Bấm “Mở Chuông” (hoặc phím <span class="kbd">Space</span>) để bắt đầu.</p>
           </div>
 
           <div>
@@ -245,6 +285,7 @@
               <div class="text-muted" style="font-size:0.9rem;">Chưa có đội nào bấm trong vòng này.</div>
             </div>
           </div>
+          <div class="shortcut-hint">Mẹo: Nhấn <span class="kbd">Space</span> để mở / khóa chuông nhanh</div>
         </div>
       </div>
     </section>
@@ -252,10 +293,11 @@
     <!-- Màn hình Đội Chơi (Player) -->
     <section id="playerView" class="hidden">
       <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
-        <div>
-          <span class="text-muted">Phòng:</span> <strong id="playerRoomLabel">----</strong>
-          &nbsp;|&nbsp;
-          <span class="text-muted">Đội:</span> <strong id="playerTeamLabel">---</strong>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="text-muted">Phòng</span> <strong id="playerRoomLabel">----</strong>
+          <span class="text-muted">•</span>
+          <span id="playerColorDot" class="color-dot" style="background:#3b82f6;"></span>
+          <strong id="playerTeamLabel">---</strong>
         </div>
         <button id="leaveRoomBtn" class="btn btn-sm btn-ghost">Rời phòng</button>
       </div>
@@ -263,7 +305,7 @@
       <div class="buzzer-stage">
         <button id="giantBuzzerBtn" class="giant-buzzer state-waiting" disabled>
           <span id="buzzerIcon" style="font-size:4rem;">⏳</span>
-          <span id="buzzerText">CHỜ MỞ CHUÔNG</span>
+          <span id="buzzerText">CHỜ MỞ</span>
         </button>
         <div id="playerSubMsg" class="text-muted" style="text-align:center;font-size:1.05rem;font-weight:600;"></div>
       </div>
