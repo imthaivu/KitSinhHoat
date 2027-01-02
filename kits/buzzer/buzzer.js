@@ -184,8 +184,7 @@ function updateHostDynamicLayout() {
   teamsSection.classList.toggle("hidden", !hasTeams);
   hostMainPanel.classList.toggle("hidden", !hasTeams);
   // Hide "Vào bằng mã" once any team has joined this host room (even if they later leave)
-  showManualJoinBtn.classList.toggle("hidden", hostEverHadTeam);
-  document.getElementById("qrActionsRow").classList.toggle("is-single", hostEverHadTeam);
+  document.getElementById("qrActionsRow").classList.toggle("hidden", hostEverHadTeam);
   // When room is locked and teams are already playing, tuck QR away to reduce clutter
   qrSection.classList.toggle("hidden", hasTeams && hostJoinLocked);
 }
@@ -255,13 +254,6 @@ async function createHostRoomAuto() {
     document.getElementById("hostRoomCode").textContent = format6Digit(code);
     const joinUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}`;
     renderQRCode(document.getElementById("hostQr"), joinUrl, 220);
-
-    const copyLinkBtn = document.getElementById("copyLinkBtn");
-    copyLinkBtn.onclick = async () => {
-      const ok = await copyTextSafe(joinUrl);
-      copyLinkBtn.textContent = ok ? "Đã copy" : "Lỗi copy";
-      setTimeout(() => (copyLinkBtn.textContent = "Copy link"), 1500);
-    };
 
     updateHostDynamicLayout();
     showView("host");
