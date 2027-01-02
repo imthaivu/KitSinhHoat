@@ -88,6 +88,38 @@ button, input, select, textarea {
   letter-spacing: -0.01em;
 }
 
+.topbar-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+}
+
+.topbar-back:hover {
+  background: rgba(128, 128, 128, 0.16);
+  transform: translateX(-2px);
+}
+
+.topbar-back:active {
+  transform: scale(0.96);
+}
+
+.topbar-back:focus-visible {
+  outline: 2px solid var(--accent, var(--primary));
+  outline-offset: 2px;
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;

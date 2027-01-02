@@ -16,24 +16,6 @@
   display: block;
 }
 
-.topbar-back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 12px;
-  border-radius: 10px;
-  color: var(--text);
-  font-size: 0.95rem;
-  font-weight: 600;
-  line-height: 1;
-  transition: background 0.14s ease, transform 0.14s ease;
-}
-
-.topbar-back:hover {
-  background: rgba(128, 128, 128, 0.12);
-  transform: translateX(-2px);
-}
-
 /* Primary navigation — Apple segmented track */
 .cat-tabs {
   display: flex;

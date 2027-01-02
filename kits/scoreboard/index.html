@@ -53,6 +53,16 @@
     background:var(--bg-card); color:var(--text); font-size:.9rem; width:clamp(120px,14vw,180px); outline:none;
   }
   button { font-family:inherit; cursor:pointer; }
+  .topbar-back {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:36px; height:36px; border-radius:10px;
+    background:var(--bg-card); border:1px solid var(--border); color:var(--text);
+    font-size:1rem; font-weight:600; line-height:1; text-decoration:none; flex-shrink:0;
+    transition:background .14s ease, transform .12s ease, border-color .14s ease;
+  }
+  .topbar-back:hover { background:rgba(128,128,128,.16); transform:translateX(-2px); }
+  .topbar-back:active { transform:scale(.96); }
+  .topbar-back:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
   .pill {
     background:var(--bg-card); color:var(--text); border:1px solid var(--border);
     border-radius:10px; padding:7px 12px; font-weight:600; font-size:.85rem; white-space:nowrap;
@@ -170,7 +180,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <a href="../../index.html" class="pill" style="text-decoration:none;display:inline-flex;align-items:center;" title="Quay lại" onclick="if(teams.some(t=>t.score!==0)) return confirm('Bảng điểm đang có dữ liệu. Bạn có chắc muốn thoát?');">←</a>
+    <a href="../../index.html" class="topbar-back" title="Quay lại" aria-label="Quay lại" onclick="if(teams.some(t=>t.score!==0)) return confirm('Bảng điểm đang có dữ liệu. Bạn có chắc muốn thoát?');">←</a>
     <img src="../../img/icons/scoreboard.svg" alt="" style="width:30px;height:30px;border-radius:7px;display:block;flex-shrink:0;">
     <h1>BẢNG ĐIỂM</h1>
     <div class="toolbar">
