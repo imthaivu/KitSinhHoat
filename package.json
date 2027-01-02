@@ -1,0 +1,9 @@
+{
+  "name": "kitsinhhoat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs"
+  }
+}

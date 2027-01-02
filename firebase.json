@@ -3,6 +3,8 @@
     "public": ".",
     "ignore": [
       "firebase.json",
+      "package.json",
+      "scripts/**",
       "**/.*",
       "**/node_modules/**"
     ]
