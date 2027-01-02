@@ -314,10 +314,16 @@ async function createHostRoomAuto() {
     hostUnsubs.push(unsubRoom);
 
     watchPressesForRound(code, hostCurrentRoundId);
-  } catch (_) {
+  } catch (err) {
+    console.error("[Buzzer] createHostRoomAuto error:", err);
     hostRoomCode = null;
     clearHostListeners();
-    showLoadingError("Không tạo được phòng. Thử lại!");
+    const detail = err?.code || err?.message || "";
+    showLoadingError(
+      detail.includes("PERMISSION_DENIED") || detail.includes("permission_denied")
+        ? "Bị từ chối quyền Firebase RTDB (PERMISSION_DENIED). Hãy cập nhật database.rules.json trên Firebase Console!"
+        : `Không tạo được phòng.${detail ? ` (${detail})` : " Thử lại!"}`
+    );
   }
 }
 
@@ -653,8 +659,13 @@ async function joinRoomByCode(rawCode, { fromManual = false } = {}) {
         document.getElementById("playerSubMsg").textContent = "Mất kết nối tới phòng.";
       }
     );
-  } catch (_) {
-    const msg = "Không vào được phòng. Thử lại!";
+  } catch (err) {
+    console.error("[Buzzer] joinRoomByCode error:", err);
+    const detail = err?.code || err?.message || "";
+    const msg =
+      detail.includes("PERMISSION_DENIED") || detail.includes("permission_denied")
+        ? "Bị từ chối quyền Firebase RTDB (PERMISSION_DENIED)."
+        : `Không vào được phòng.${detail ? ` (${detail})` : " Thử lại!"}`;
     if (fromManual) joinError.textContent = msg;
     else showLoadingError(msg);
   } finally {
