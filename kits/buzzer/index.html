@@ -307,16 +307,11 @@
 
     <!-- Nhập mã 6 số khi bấm "Tham gia" -->
     <section id="manualJoinView" class="panel manual-join-card hidden">
-      <div class="panel-row-head">
-        <strong style="font-size:1.05rem;">Tham gia</strong>
-        <button id="cancelManualJoinBtn" type="button" class="btn btn-sm btn-surface">Quay lại</button>
-      </div>
-      <div class="field">
-        <label for="joinCodeInput">Mã 6 số</label>
-        <input id="joinCodeInput" class="input" type="text" inputmode="numeric" autocomplete="off" placeholder="000 000" style="font-size:1.35rem;font-weight:800;letter-spacing:5px;text-align:center;font-variant-numeric:tabular-nums;">
+      <div class="field" style="margin-bottom:14px;">
+        <input id="joinCodeInput" class="input" type="text" inputmode="numeric" autocomplete="off" aria-label="Mã 6 số" placeholder="000 000" style="font-size:1.45rem;font-weight:800;letter-spacing:5px;text-align:center;font-variant-numeric:tabular-nums;">
       </div>
       <button id="joinRoomBtn" type="button" class="btn btn-success btn-lg" style="width:100%;">Vào phòng</button>
-      <div id="joinError" style="color:#ef4444;font-size:0.88rem;margin-top:8px;"></div>
+      <div id="joinError" style="color:#ef4444;font-size:0.88rem;margin-top:8px;text-align:center;"></div>
     </section>
 
     <!-- Màn hình Quản Trò (Host) — UI động -->

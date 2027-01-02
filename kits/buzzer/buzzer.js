@@ -79,7 +79,6 @@ const entryJoinBtn = document.getElementById("entryJoinBtn");
 const entryCreateBtn = document.getElementById("entryCreateBtn");
 
 const manualJoinView = document.getElementById("manualJoinView");
-const cancelManualJoinBtn = document.getElementById("cancelManualJoinBtn");
 const joinCodeInput = document.getElementById("joinCodeInput");
 const joinRoomBtn = document.getElementById("joinRoomBtn");
 const joinError = document.getElementById("joinError");
@@ -817,10 +816,6 @@ openManualFromErrorBtn.addEventListener("click", () => {
   setTimeout(() => joinCodeInput.focus(), 40);
 });
 
-cancelManualJoinBtn.addEventListener("click", () => {
-  showView("entry");
-});
-
 joinCodeInput.addEventListener("input", () => {
   const digits = joinCodeInput.value.replace(/\D/g, "").slice(0, 6);
   if (joinCodeInput.value !== digits) joinCodeInput.value = digits;
@@ -863,6 +858,11 @@ document.addEventListener("keydown", (e) => {
 });
 
 document.querySelector('a[href="../../index.html"]')?.addEventListener("click", async (e) => {
+  if (!manualJoinView.classList.contains("hidden")) {
+    e.preventDefault();
+    showView("entry");
+    return;
+  }
   if (hostRoomCode && rtdbOk) {
     if (hostTeamCount > 0 && !confirm("Đóng phòng và thoát?")) {
       e.preventDefault();
